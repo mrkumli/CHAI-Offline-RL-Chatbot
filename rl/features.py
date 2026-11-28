@@ -38,8 +38,11 @@ class GPT2Encoder:
 
     @lru_cache(maxsize=20000)
     def encode(self, text):
-        inputs = self.tokenizer(text, return_tensors='pt', truncation=True, max_length=LM_LENGTH)
-        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+        encoded = self.tokenizer(text, return_tensors='pt')
+        # Keep the LAST LM_LENGTH tokens. The candidate reply is appended at the END of
+        # the text; right-side truncation cut it off, so on long dialogues every
+        # candidate got the same action embedding.
+        inputs = {k: v[:, -LM_LENGTH:].to(self.device) for k, v in encoded.items()}
         with torch.no_grad():
             outputs = self.model.transformer(**inputs).last_hidden_state
             mask = inputs['attention_mask'].unsqueeze(-1)
@@ -51,9 +54,31 @@ class FeatureBuilder:
     def __init__(self, encoder):
         self.encoder = encoder
         self.dim = 2 * encoder.dim + 10  # [s_embed, s_price, s_type(4), a_embed, a_price, a_type(4)]
+        # Per-dimension embedding standardization, fitted on training states.
+        # None = use raw embeddings (how checkpoints saved before Phase 3 were trained).
+        self.embed_mean = None
+        self.embed_std = None
+
+    def fit_scaler(self, states):
+        """Store mean/std of each embedding dimension over the training states.
+
+        Raw GPT-2 embeddings are ~99.5% a constant offset (one dimension is ~187 in
+        every state) and 5 of 768 dimensions hold 92% of the variation, which drowns
+        the price and type features (values 0..1). z = (x - mean) / std fixes the scale.
+        """
+        embeddings = np.stack([self.encoder.encode(history_to_prompt(s)) for s in states])
+        self.embed_mean = embeddings.mean(axis=0).astype(np.float32)
+        # Floor avoids dividing by ~0 for dimensions that barely vary.
+        self.embed_std = np.maximum(embeddings.std(axis=0), 1e-2).astype(np.float32)
+
+    def embed(self, text):
+        vector = self.encoder.encode(text)
+        if self.embed_mean is not None:
+            vector = (vector - self.embed_mean) / self.embed_std
+        return vector
 
     def state_features(self, state):
-        return np.concatenate([self.encoder.encode(history_to_prompt(state)),
+        return np.concatenate([self.embed(history_to_prompt(state)),
                  np.array([float(state.get('last_price') or 1)], dtype=np.float32),
                  self.one_hot(state.get('last_type', 'message'))])
 
@@ -67,7 +92,7 @@ class FeatureBuilder:
         text = action['text'] if action['kind'] == 'message' else action['kind']
         # Paper: action embedding uses full context+dialogue+candidate.
         prompt = history_to_prompt(state) + ' ' + text
-        return np.concatenate([self.encoder.encode(prompt),
+        return np.concatenate([self.embed(prompt),
                  np.array([float(action.get('price') or 0)], dtype=np.float32),
                  self.one_hot(action['kind'])])
 

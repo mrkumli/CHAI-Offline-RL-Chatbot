@@ -209,8 +209,13 @@ def transitions_for_dialogue(dialogue, dialogue_id):
         next_type = next_history[-1]['kind'] if next_history else 'message'
         next_state = {**state, 'history': next_history, 'last_price': next_price,
                       'last_type': next_type}
+        action = {key: event[key] for key in ('kind', 'text', 'price')}
+        if action['kind'] == 'accept' and action['price'] is None:
+            # Raw accept events carry no price. Candidate accepts (rl/prop.py) use the
+            # price currently on the table, so the logged action must too (was 0).
+            action['price'] = last_price
         result.append({'dialogue_id': dialogue_id, 'state': state,
-                       'action': {key: event[key] for key in ('kind', 'text', 'price')},
+                       'action': action,
                        'reward': float(reward), 'next_state': next_state, 'done': done,
                        'outcome': final['kind'] if final else 'unknown'})
         # Stop adding actions at explicit terminal; later events may be metadata cleanup.

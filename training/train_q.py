@@ -36,6 +36,7 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
     if not rows:
         raise ValueError('No offline transitions available.')
     features = make_features(encoder, generator)
+    features.fit_scaler([row['state'] for row in rows])  # embedding mean/std from training data
     dev = device()
     online = QNetwork(features.dim).to(dev)
     target = QNetwork(features.dim).to(dev)
@@ -92,12 +93,16 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
             optimizer.step()
             soft_update(target, online, TARGET_TAU)
             total += float(loss.detach())
-            if method == 'brac' and row['action']['kind'] == 'offer':
+            if method == 'brac':
+                # Actor step on EVERY dataset state (paper: E_{s~D} over states), using an
+                # offer whose price comes from the actor. Previously only rows whose logged
+                # action was an offer (~8%) updated the actor, so it barely trained.
                 # Keep Q frozen during actor update, but differentiate Q wrt price.
                 state_vec = torch.tensor(features.state_features(row['state']), device=dev).unsqueeze(0)
                 dist = actor.distribution(state_vec)
                 sampled_price = dist.rsample().clamp(BRAC_PRICE_MIN, BRAC_PRICE_MAX)
-                q_in = features.pairs(row['state'], [row['action']]).to(dev).detach()
+                offer = {'kind': 'offer', 'text': 'offer', 'price': 1.0}  # price replaced below
+                q_in = features.pairs(row['state'], [offer]).to(dev).detach()
                 # Action price is immediately after the action text embedding.
                 price_index = 2 * features.encoder.dim + 5
                 q_in[:, price_index] = sampled_price
@@ -116,6 +121,8 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
     output = Path(output or CHECKPOINTS/f'q_{method}.pt')
     output.parent.mkdir(parents=True, exist_ok=True)
     torch.save({'method': method, 'encoder': encoder, 'feature_dim': features.dim,
+                'embed_mean': torch.from_numpy(features.embed_mean),
+                'embed_std': torch.from_numpy(features.embed_std),
                 'q': online.state_dict(), 'actor': actor.state_dict() if actor else None,
                 'prior': prior.state_dict() if prior else None,
                 'train_examples': len(rows)}, output)
@@ -134,6 +141,9 @@ class QAgent:
         self.features = make_features(obj['encoder'], generator)
         if self.features.dim != obj['feature_dim']:
             raise ValueError('Encoder dimensions changed since Q checkpoint was saved.')
+        if obj.get('embed_mean') is not None:  # absent in checkpoints saved before Phase 3
+            self.features.embed_mean = obj['embed_mean'].numpy()
+            self.features.embed_std = obj['embed_std'].numpy()
         self.q = QNetwork(self.features.dim)
         self.q.load_state_dict(obj['q'])
         self.q.eval()

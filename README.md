@@ -102,3 +102,16 @@ Checked against the real CraigslistBargain source files and the existing fine-tu
 - **Control-word variants:** `accept :)`, `acceptoffer`, `Accepted!` and `accepts the price` are now recognized as the same control action instead of new "messages" (see `response_type`).
 - **Data parsing (`prepare`):** raw `quit` events no longer become empty seller targets (256 in the full train split); item descriptions are joined text, not Python list syntax; comma prices such as `2,800` are masked when metadata confirms them; dialogues with a price above `MAX_PRICE_RATIO` (3x list) are skipped and counted (55 train / 7 validation / 6 test). These dialogues produced rewards up to 1279.
 - **Not re-run:** `data/processed/` and all checkpoints were built *before* these fixes and were left untouched. Re-running `prepare` will change the processed files; retrain the generator and critics only together, on the same new data.
+
+## Phase 3 Q-network and offline RL validation (November 2026)
+
+Diagnosed on the real fine-tuned GPT-2 and the existing `checkpoints/q_*.pt`:
+
+- **The historical critics had not learned.** On validation data, corr(Q, return) was 0.00–0.05; Q varied by about 0.2 while returns vary by about 14; Q(accept) − Q(reject) after a buyer offer was 0.016 (true difference is about 28). With such flat Q-values the softmax choice is uniform, so prop/CQL picked candidates exactly like the plain GPT-2 baseline. The historical success gap (73.3% vs 66.7%) is one episode out of 15.
+- **Corrections** (shapes unchanged, so all checkpoints still load):
+  1. `GPT2Encoder` keeps the **last** 256 tokens. Right-side truncation cut off the candidate reply, so on long dialogues all candidates had identical action embeddings.
+  2. Embeddings are standardized per dimension with training-set mean/std (`FeatureBuilder.fit_scaler`, saved in the checkpoint). Raw GPT-2 embeddings are ~99.5% a constant offset and 5 of 768 dimensions hold 92% of the variation, which drowned the price and type features.
+  3. Logged `accept` actions carry the price on the table (was 0), matching candidate accepts.
+  4. The BRAC actor is updated on every dataset state, not only the ~8% of rows whose logged action was an offer.
+- **Same-data comparison** (`results/phase3_q_comparison.json`, 937 transitions, 3 epochs, identical proposals): corr(Q, return) prop/CQL/BRAC 0.035/−0.021/0.071 before fixes → 0.087/0.083/0.144 after; Q spread 0.2–1.1 → 1.8–2.8. Better, but the critics remain weak: train on the full dataset (GPU) before comparing policies.
+- **Compatibility:** old checkpoints have no stored scaler, so they use raw embeddings as trained; on short (simulator) prompts their Q-values are bit-identical under the new code. Retrain all three critics for the corrections to take effect.

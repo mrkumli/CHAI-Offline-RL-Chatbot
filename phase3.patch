@@ -1,0 +1,797 @@
+diff --git a/README.md b/README.md
+index f74e955..32e5d0b 100644
+--- a/README.md
++++ b/README.md
+@@ -102,3 +102,16 @@ Checked against the real CraigslistBargain source files and the existing fine-tu
+ - **Control-word variants:** `accept :)`, `acceptoffer`, `Accepted!` and `accepts the price` are now recognized as the same control action instead of new "messages" (see `response_type`).
+ - **Data parsing (`prepare`):** raw `quit` events no longer become empty seller targets (256 in the full train split); item descriptions are joined text, not Python list syntax; comma prices such as `2,800` are masked when metadata confirms them; dialogues with a price above `MAX_PRICE_RATIO` (3x list) are skipped and counted (55 train / 7 validation / 6 test). These dialogues produced rewards up to 1279.
+ - **Not re-run:** `data/processed/` and all checkpoints were built *before* these fixes and were left untouched. Re-running `prepare` will change the processed files; retrain the generator and critics only together, on the same new data.
++
++## Phase 3 Q-network and offline RL validation (November 2026)
++
++Diagnosed on the real fine-tuned GPT-2 and the existing `checkpoints/q_*.pt`:
++
++- **The historical critics had not learned.** On validation data, corr(Q, return) was 0.00–0.05; Q varied by about 0.2 while returns vary by about 14; Q(accept) − Q(reject) after a buyer offer was 0.016 (true difference is about 28). With such flat Q-values the softmax choice is uniform, so prop/CQL picked candidates exactly like the plain GPT-2 baseline. The historical success gap (73.3% vs 66.7%) is one episode out of 15.
++- **Corrections** (shapes unchanged, so all checkpoints still load):
++  1. `GPT2Encoder` keeps the **last** 256 tokens. Right-side truncation cut off the candidate reply, so on long dialogues all candidates had identical action embeddings.
++  2. Embeddings are standardized per dimension with training-set mean/std (`FeatureBuilder.fit_scaler`, saved in the checkpoint). Raw GPT-2 embeddings are ~99.5% a constant offset and 5 of 768 dimensions hold 92% of the variation, which drowned the price and type features.
++  3. Logged `accept` actions carry the price on the table (was 0), matching candidate accepts.
++  4. The BRAC actor is updated on every dataset state, not only the ~8% of rows whose logged action was an offer.
++- **Same-data comparison** (`results/phase3_q_comparison.json`, 937 transitions, 3 epochs, identical proposals): corr(Q, return) prop/CQL/BRAC 0.035/−0.021/0.071 before fixes → 0.087/0.083/0.144 after; Q spread 0.2–1.1 → 1.8–2.8. Better, but the critics remain weak: train on the full dataset (GPU) before comparing policies.
++- **Compatibility:** old checkpoints have no stored scaler, so they use raw embeddings as trained; on short (simulator) prompts their Q-values are bit-identical under the new code. Retrain all three critics for the corrections to take effect.
+diff --git a/data/preprocess.py b/data/preprocess.py
+index cac80c4..cb11f22 100644
+--- a/data/preprocess.py
++++ b/data/preprocess.py
+@@ -209,8 +209,13 @@ def transitions_for_dialogue(dialogue, dialogue_id):
+         next_type = next_history[-1]['kind'] if next_history else 'message'
+         next_state = {**state, 'history': next_history, 'last_price': next_price,
+                       'last_type': next_type}
++        action = {key: event[key] for key in ('kind', 'text', 'price')}
++        if action['kind'] == 'accept' and action['price'] is None:
++            # Raw accept events carry no price. Candidate accepts (rl/prop.py) use the
++            # price currently on the table, so the logged action must too (was 0).
++            action['price'] = last_price
+         result.append({'dialogue_id': dialogue_id, 'state': state,
+-                       'action': {key: event[key] for key in ('kind', 'text', 'price')},
++                       'action': action,
+                        'reward': float(reward), 'next_state': next_state, 'done': done,
+                        'outcome': final['kind'] if final else 'unknown'})
+         # Stop adding actions at explicit terminal; later events may be metadata cleanup.
+diff --git a/results/phase3_q_comparison.json b/results/phase3_q_comparison.json
+new file mode 100644
+index 0000000..d076104
+--- /dev/null
++++ b/results/phase3_q_comparison.json
+@@ -0,0 +1,357 @@
++{
++ "metadata": {
++  "what": "OFFLINE critic diagnostics (Phase 3). NOT simulator performance, NOT paper Table 1.",
++  "data": "first 200 CraigslistBargain train dialogues (Phase 2 prepare), 937 seller transitions; metrics on first 400 validation transitions",
++  "config": "encoder=gpt2 (fine-tuned GPT-2 small checkpoint), epochs=3, n_replies=5, n_prices=5, gamma=0.99, lr=3e-4, tau=0.05, CQL_ALPHA=1, BRAC_BETA=1, seed 42",
++  "same_inputs": "identical dialogues and identical cached GPT-2 proposals for every method and code version; only the code differs",
++  "versions": {
++   "historical": "checkpoints/q_*.pt as trained in Nov 2026 (200 transitions, 2 epochs), evaluated with their original code",
++   "before_fixes": "Phase 2 code retrained on the same 937 transitions",
++   "after_fixes": "Phase 3 code retrained on the same 937 transitions"
++  },
++  "metrics": {
++   "corr_Q_return_val": "Pearson correlation of Q(s, logged a) with the discounted Monte Carlo return",
++   "accept_minus_reject_mean": "mean Q(s,accept)-Q(s,reject) on states after a buyer offer (true difference is roughly 10*price+20, i.e. about 28)",
++   "sim_states_(n_cands,max_softmax_prob)": "on 3 simulator first-turn states: number of distinct GPT-2 candidates and largest selection probability"
++  }
++ },
++ "historical": {
++  "prop": {
++   "corr_Q_return_val": 0.05,
++   "Q_std_val": 0.187,
++   "Q_mean_val": 2.53,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.016,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": -0.002,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ]
++  },
++  "cql": {
++   "corr_Q_return_val": 0.055,
++   "Q_std_val": 0.237,
++   "Q_mean_val": 3.13,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.053,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": 0.015,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ]
++  },
++  "brac": {
++   "corr_Q_return_val": 0.037,
++   "Q_std_val": 0.203,
++   "Q_mean_val": 2.59,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.016,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": -0.001,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ],
++   "brac_actor_vs_prior": [
++    {
++     "bid": 0.62,
++     "actor": [
++      0.725,
++      0.203
++     ],
++     "prior": [
++      0.625,
++      0.064
++     ],
++     "KL": 4.692
++    },
++    {
++     "bid": 0.75,
++     "actor": [
++      0.725,
++      0.203
++     ],
++     "prior": [
++      0.723,
++      0.081
++     ],
++     "KL": 1.723
++    },
++    {
++     "bid": 0.85,
++     "actor": [
++      0.725,
++      0.203
++     ],
++     "prior": [
++      0.799,
++      0.095
++     ],
++     "KL": 1.35
++    }
++   ]
++  }
++ },
++ "before_fixes": {
++  "prop": {
++   "corr_Q_return_val": 0.035,
++   "Q_std_val": 0.229,
++   "Q_mean_val": 8.13,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.144,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": 0.005,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ]
++  },
++  "cql": {
++   "corr_Q_return_val": -0.021,
++   "Q_std_val": 1.066,
++   "Q_mean_val": 7.35,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.587,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": 0.194,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ]
++  },
++  "brac": {
++   "corr_Q_return_val": 0.071,
++   "Q_std_val": 0.31,
++   "Q_mean_val": 8.63,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.168,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": 0.006,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ],
++   "brac_actor_vs_prior": [
++    {
++     "bid": 0.62,
++     "actor": [
++      0.874,
++      0.131
++     ],
++     "prior": [
++      0.73,
++      0.163
++     ],
++     "KL": 0.432
++    },
++    {
++     "bid": 0.75,
++     "actor": [
++      0.874,
++      0.131
++     ],
++     "prior": [
++      0.79,
++      0.141
++     ],
++     "KL": 0.18
++    },
++    {
++     "bid": 0.85,
++     "actor": [
++      0.874,
++      0.131
++     ],
++     "prior": [
++      0.837,
++      0.125
++     ],
++     "KL": 0.047
++    }
++   ]
++  }
++ },
++ "after_fixes": {
++  "prop": {
++   "corr_Q_return_val": 0.087,
++   "Q_std_val": 2.556,
++   "Q_mean_val": 7.89,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.211,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": 0.029,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ]
++  },
++  "cql": {
++   "corr_Q_return_val": 0.083,
++   "Q_std_val": 2.753,
++   "Q_mean_val": 6.22,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.358,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": 0.129,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ]
++  },
++  "brac": {
++   "corr_Q_return_val": 0.144,
++   "Q_std_val": 1.808,
++   "Q_mean_val": 6.22,
++   "return_mean_val": 3.46,
++   "accept_minus_reject_mean": 0.276,
++   "accept_preferred_share": 1.0,
++   "offer_price_1.0_minus_0.6": 0.034,
++   "sim_states_(n_cands,max_softmax_prob)": [
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ],
++    [
++     1,
++     1.0
++    ]
++   ],
++   "brac_actor_vs_prior": [
++    {
++     "bid": 0.62,
++     "actor": [
++      0.858,
++      0.089
++     ],
++     "prior": [
++      0.73,
++      0.163
++     ],
++     "KL": 0.563
++    },
++    {
++     "bid": 0.75,
++     "actor": [
++      0.859,
++      0.089
++     ],
++     "prior": [
++      0.79,
++      0.141
++     ],
++     "KL": 0.28
++    },
++    {
++     "bid": 0.85,
++     "actor": [
++      0.859,
++      0.088
++     ],
++     "prior": [
++      0.837,
++      0.125
++     ],
++     "KL": 0.113
++    }
++   ]
++  }
++ },
++ "train_seconds_cpu": {
++  "before_fixes": {
++   "prop": 1506,
++   "cql": 159,
++   "brac": 19
++  },
++  "after_fixes": {
++   "prop": 5155,
++   "cql": 685,
++   "brac": 174
++  }
++ }
++}
+\ No newline at end of file
+diff --git a/rl/features.py b/rl/features.py
+index 3f4529f..ffcb108 100644
+--- a/rl/features.py
++++ b/rl/features.py
+@@ -38,8 +38,11 @@ class GPT2Encoder:
+ 
+     @lru_cache(maxsize=20000)
+     def encode(self, text):
+-        inputs = self.tokenizer(text, return_tensors='pt', truncation=True, max_length=LM_LENGTH)
+-        inputs = {k: v.to(self.device) for k, v in inputs.items()}
++        encoded = self.tokenizer(text, return_tensors='pt')
++        # Keep the LAST LM_LENGTH tokens. The candidate reply is appended at the END of
++        # the text; right-side truncation cut it off, so on long dialogues every
++        # candidate got the same action embedding.
++        inputs = {k: v[:, -LM_LENGTH:].to(self.device) for k, v in encoded.items()}
+         with torch.no_grad():
+             outputs = self.model.transformer(**inputs).last_hidden_state
+             mask = inputs['attention_mask'].unsqueeze(-1)
+@@ -51,9 +54,31 @@ class FeatureBuilder:
+     def __init__(self, encoder):
+         self.encoder = encoder
+         self.dim = 2 * encoder.dim + 10  # [s_embed, s_price, s_type(4), a_embed, a_price, a_type(4)]
++        # Per-dimension embedding standardization, fitted on training states.
++        # None = use raw embeddings (how checkpoints saved before Phase 3 were trained).
++        self.embed_mean = None
++        self.embed_std = None
++
++    def fit_scaler(self, states):
++        """Store mean/std of each embedding dimension over the training states.
++
++        Raw GPT-2 embeddings are ~99.5% a constant offset (one dimension is ~187 in
++        every state) and 5 of 768 dimensions hold 92% of the variation, which drowns
++        the price and type features (values 0..1). z = (x - mean) / std fixes the scale.
++        """
++        embeddings = np.stack([self.encoder.encode(history_to_prompt(s)) for s in states])
++        self.embed_mean = embeddings.mean(axis=0).astype(np.float32)
++        # Floor avoids dividing by ~0 for dimensions that barely vary.
++        self.embed_std = np.maximum(embeddings.std(axis=0), 1e-2).astype(np.float32)
++
++    def embed(self, text):
++        vector = self.encoder.encode(text)
++        if self.embed_mean is not None:
++            vector = (vector - self.embed_mean) / self.embed_std
++        return vector
+ 
+     def state_features(self, state):
+-        return np.concatenate([self.encoder.encode(history_to_prompt(state)),
++        return np.concatenate([self.embed(history_to_prompt(state)),
+                  np.array([float(state.get('last_price') or 1)], dtype=np.float32),
+                  self.one_hot(state.get('last_type', 'message'))])
+ 
+@@ -67,7 +92,7 @@ class FeatureBuilder:
+         text = action['text'] if action['kind'] == 'message' else action['kind']
+         # Paper: action embedding uses full context+dialogue+candidate.
+         prompt = history_to_prompt(state) + ' ' + text
+-        return np.concatenate([self.encoder.encode(prompt),
++        return np.concatenate([self.embed(prompt),
+                  np.array([float(action.get('price') or 0)], dtype=np.float32),
+                  self.one_hot(action['kind'])])
+ 
+diff --git a/tests/test_q_learning.py b/tests/test_q_learning.py
+new file mode 100644
+index 0000000..9e9f5d8
+--- /dev/null
++++ b/tests/test_q_learning.py
+@@ -0,0 +1,277 @@
++"""Phase 3 tests: Q-network, Bellman targets, CQL, BRAC, action selection, checkpoints.
++
++All tests use the hashed encoder, small hand-made tensors or a fake GPT-2, so they
++run in seconds without real model weights. They check that our formulas and data
++flow are correct, not that a trained critic is good.
++"""
++import math
++
++import numpy as np
++import pytest
++import torch
++from torch.distributions import Normal, kl_divergence
++
++import training.train_q as train_q_module
++from config import GAMMA, LM_LENGTH, REJECTION_REWARD, SUCCESS_MULTIPLIER, seed_everything
++from data.fixture import make_fixture
++from data.preprocess import prepare, read_jsonl, transitions_for_dialogue
++from models.generator import TemplateGenerator
++from models.q_network import QNetwork, soft_update
++from rl.brac import PricePolicy, PricePrior, actor_loss, expected_target
++from rl.cql import cql_loss, cql_regularizer
++from rl.features import FeatureBuilder, GPT2Encoder, HashedEncoder
++from rl.prop import candidates, prop_target
++from training.train_q import QAgent, train_q
++
++STATE = {'title': 'Desk', 'description': 'Oak desk.', 'list_price': 100., 'last_price': .8,
++         'last_type': 'offer',
++         'history': [{'role': 'buyer', 'kind': 'offer', 'text': 'offer', 'price': .8}]}
++
++
++# ---------------------------------------------------------------- Q-network
++
++def test_q_network_forward_pass_gives_one_value_per_candidate():
++    net = QNetwork(feature_dim=30)
++    out = net(torch.randn(7, 30))
++    assert out.shape == (7,)  # one scalar Q(s, a) per (state, action) row
++    assert out.dtype == torch.float32
++
++
++def test_feature_layout_and_q_output_dimensions():
++    features = FeatureBuilder(HashedEncoder(dim=16))
++    assert features.dim == 2 * 16 + 10
++    actions = [{'kind': 'offer', 'text': 'offer', 'price': .9},
++               {'kind': 'message', 'text': 'It is solid oak.', 'price': None},
++               {'kind': 'accept', 'text': 'accept', 'price': .8}]
++    x = features.pairs(STATE, actions)
++    assert x.shape == (3, features.dim)
++    d = 16
++    # [s_embed(d), s_price, s_type(4), a_embed(d), a_price, a_type(4)]
++    assert torch.allclose(x[:, d], torch.tensor(.8))  # state price = last offer
++    assert x[0, d + 1:d + 5].tolist() == [0, 1, 0, 0]  # state type one-hot = 'offer'
++    assert x[0, 2 * d + 5].item() == pytest.approx(.9)  # action price
++    assert x[1, 2 * d + 5].item() == 0.0  # message without a price
++    assert x[2, 2 * d + 6:].tolist() == [0, 0, 1, 0]  # action type one-hot = 'accept'
++    assert QNetwork(features.dim)(x).shape == (3,)
++
++
++def test_identical_actions_have_identical_features_and_q_values():
++    features = FeatureBuilder(HashedEncoder(dim=16))
++    net = QNetwork(features.dim)
++    a = {'kind': 'message', 'text': 'Would [PRICE] work?', 'price': .9}
++    x = features.pairs(STATE, [a, dict(a), dict(a, price=.7)])
++    assert torch.equal(x[0], x[1])  # bit-identical inputs
++    assert not torch.equal(x[0], x[2])  # only the price differs
++    # Same input row -> same Q. (Inside one batch, BLAS may round rows differently in
++    # the last bits depending on threading, so compare with a float tolerance.)
++    with torch.no_grad():
++        q = net(x)
++        assert net(x[0:1]).item() == net(x[1:2]).item()
++    assert torch.allclose(q[0], q[1], atol=1e-6)
++
++
++def test_soft_update_moves_target_by_tau():
++    online, target = QNetwork(4), QNetwork(4)
++    w_target = target.net[0].weight.clone()
++    soft_update(target, online, tau=.05)
++    expected = .95 * w_target + .05 * online.net[0].weight
++    assert torch.allclose(target.net[0].weight, expected)
++
++
++# ---------------------------------------------------------------- Bellman targets
++
++def test_prop_target_uses_max_over_next_candidates():
++    next_q = torch.tensor([1.0, 4.0, -2.0])
++    assert prop_target(0.0, False, next_q, GAMMA).item() == pytest.approx(GAMMA * 4.0)
++    assert prop_target(1.5, False, next_q, .5).item() == pytest.approx(1.5 + .5 * 4.0)
++
++
++def test_terminal_target_is_reward_only():
++    next_q = torch.tensor([100.0])
++    assert prop_target(-20.0, True, next_q, GAMMA).item() == -20.0
++    assert expected_target(8.0, True, next_q, GAMMA).item() == 8.0
++
++
++def test_brac_target_uses_mean_not_max():
++    next_q = torch.tensor([1.0, 4.0, -2.0])
++    assert expected_target(0.0, False, next_q, GAMMA).item() == pytest.approx(GAMMA * 1.0)
++
++
++def test_terminal_transitions_and_rewards_from_dialogues():
++    def dialogue(final):
++        events = [{'role': 'buyer', 'kind': 'offer', 'text': 'offer', 'price': .8},
++                  {'role': 'seller', 'kind': final, 'text': final, 'price': None}]
++        return {'title': 'Desk', 'description': '', 'list_price': 100., 'events': events}
++    accept = transitions_for_dialogue(dialogue('accept'), 'a')[-1]
++    reject = transitions_for_dialogue(dialogue('reject'), 'r')[-1]
++    assert accept['done'] and accept['reward'] == pytest.approx(SUCCESS_MULTIPLIER * .8)
++    assert reject['done'] and reject['reward'] == REJECTION_REWARD
++    # The logged accept carries the price on the table, exactly like candidate accepts.
++    assert accept['action']['price'] == pytest.approx(.8)
++    assert candidates(accept['state'], _FixedGenerator(['accept']), 1, 1)[0]['price'] == pytest.approx(.8)
++
++
++# ---------------------------------------------------------------- CQL
++
++def test_cql_penalty_is_logsumexp_of_proposals_minus_logged_q():
++    proposals = torch.tensor([1.0, 2.0, 3.0])
++    logged = torch.tensor(2.5)
++    expected = math.log(math.exp(1) + math.exp(2) + math.exp(3)) - 2.5
++    assert cql_regularizer(proposals, logged).item() == pytest.approx(expected, rel=1e-5)
++
++
++def test_cql_loss_adds_alpha_times_penalty_to_td_loss():
++    proposals, logged, td = torch.tensor([1.0, 2.0]), torch.tensor(0.5), torch.tensor(3.0)
++    penalty = cql_regularizer(proposals, logged)
++    assert cql_loss(td, proposals, logged, alpha=0.0).item() == pytest.approx(3.0)
++    assert cql_loss(td, proposals, logged, alpha=2.0).item() == pytest.approx(3.0 + 2 * penalty.item())
++
++
++def test_cql_gradient_pushes_proposals_down_and_logged_action_up():
++    proposals = torch.tensor([1.0, 2.0], requires_grad=True)
++    logged = torch.tensor(1.5, requires_grad=True)
++    cql_regularizer(proposals, logged).backward()
++    assert (proposals.grad > 0).all()  # minimizing lowers proposal Q-values
++    assert logged.grad.item() == -1.0  # and raises the dataset action's Q-value
++
++
++# ---------------------------------------------------------------- BRAC
++
++def test_brac_prior_fits_linear_mean_and_std():
++    rows = [{'state': {'last_price': p}, 'action': {'kind': 'offer', 'price': .1 + .8 * p}}
++            for p in np.linspace(.5, 1., 20)]
++    prior = PricePrior.fit(rows)
++    assert prior.mean_coeff.tolist() == pytest.approx([.1, .8], abs=1e-5)
++    # Perfect fit -> zero residual; distribution() floors the std at 0.03.
++    assert prior.distribution(torch.tensor(.9)).stddev.item() == pytest.approx(.03)
++
++
++def test_brac_actor_loss_is_minus_q_plus_beta_kl():
++    policy, prior = Normal(torch.tensor(.8), torch.tensor(.1)), Normal(torch.tensor(.7), torch.tensor(.2))
++    q = torch.tensor([2.0, 4.0])
++    kl = (math.log(.2 / .1) + (.1 ** 2 + (.8 - .7) ** 2) / (2 * .2 ** 2) - .5)  # analytic Gaussian KL
++    assert kl_divergence(policy, prior).item() == pytest.approx(kl, rel=1e-5)
++    assert actor_loss(q, policy, prior, beta=0.5).item() == pytest.approx(-3.0 + .5 * kl, rel=1e-5)
++    same = Normal(torch.tensor(.7), torch.tensor(.2))
++    assert actor_loss(q, same, prior, beta=10.).item() == pytest.approx(-3.0)  # KL = 0
++
++
++def test_brac_actor_is_updated_on_every_transition(tmp_path, monkeypatch):
++    raw = make_fixture(tmp_path / 'raw')
++    prepare(raw, tmp_path / 'data')
++    rows = read_jsonl(tmp_path / 'data' / 'train_transitions.jsonl')
++    calls = []
++    original = train_q_module.actor_loss
++    monkeypatch.setattr(train_q_module, 'actor_loss', lambda *a: calls.append(1) or original(*a))
++    train_q('brac', TemplateGenerator(), episodes=1, output=tmp_path / 'q.pt',
++            train_file=tmp_path / 'data' / 'train_transitions.jsonl', n_replies=2, n_prices=2)
++    assert len(calls) == len(rows)  # not only the rows whose logged action was an offer
++    assert sum(r['action']['kind'] == 'offer' for r in rows) < len(rows)
++
++
++def test_brac_price_policy_outputs_valid_gaussian():
++    dist = PricePolicy(state_feature_dim=12).distribution(torch.randn(5, 12))
++    assert ((dist.mean >= .1) & (dist.mean <= 1.5)).all() and (dist.stddev >= .03).all()
++
++
++# ---------------------------------------------------------------- candidate selection
++
++class _FixedGenerator:
++    def __init__(self, texts):
++        self.texts = texts
++
++    def sample(self, state, n=5):
++        return [{'kind': t if t in ('offer', 'accept', 'reject') else 'message', 'text': t}
++                for t in self.texts[:n]]
++
++
++def _tiny_checkpoint(tmp_path, with_scaler=True):
++    features = FeatureBuilder(HashedEncoder())
++    obj = {'method': 'prop', 'encoder': 'hashed', 'feature_dim': features.dim,
++           'q': QNetwork(features.dim).state_dict(), 'actor': None, 'prior': None, 'train_examples': 0}
++    if with_scaler:
++        obj['embed_mean'] = torch.full((128,), .5)
++        obj['embed_std'] = torch.full((128,), 2.)
++    path = tmp_path / 'q.pt'
++    torch.save(obj, path)
++    return path
++
++
++def test_selection_samples_from_softmax_of_q(tmp_path):
++    agent = QAgent(_tiny_checkpoint(tmp_path), _FixedGenerator(['Hi.', 'It is new.', 'Yes.']))
++    agent.q = lambda x: torch.tensor([0.0, 5.0, 0.0])  # stub critic with known values
++    seed_everything(0)
++    picks = [agent.decide(STATE, n_replies=3, n_prices=1)[0]['text'] for _ in range(400)]
++    expected = math.exp(5) / (math.exp(5) + 2)  # p(a|s) proportional to exp(Q)
++    assert picks.count('It is new.') / 400 == pytest.approx(expected, abs=.03)
++
++
++def test_flat_q_values_give_near_uniform_choice(tmp_path):
++    agent = QAgent(_tiny_checkpoint(tmp_path), _FixedGenerator(['Hi.', 'It is new.', 'Yes.']))
++    agent.q = lambda x: torch.tensor([2.51, 2.52, 2.53])  # like the historical critics
++    seed_everything(0)
++    picks = [agent.decide(STATE, n_replies=3, n_prices=1)[0]['text'] for _ in range(600)]
++    assert all(picks.count(t) / 600 == pytest.approx(1 / 3, abs=.06) for t in ('Hi.', 'It is new.', 'Yes.'))
++
++
++# ---------------------------------------------------------------- checkpoints and features
++
++def test_checkpoint_round_trip_restores_weights_and_scaler(tmp_path):
++    raw = make_fixture(tmp_path / 'raw')
++    prepare(raw, tmp_path / 'data')
++    path = train_q('cql', TemplateGenerator(), episodes=1, output=tmp_path / 'q_cql.pt',
++                   train_file=tmp_path / 'data' / 'train_transitions.jsonl', n_replies=2, n_prices=2)
++    saved = torch.load(path, weights_only=True)
++    agent = QAgent(path, TemplateGenerator())
++    for key, value in saved['q'].items():
++        assert torch.equal(agent.q.state_dict()[key], value)
++    assert np.array_equal(agent.features.embed_mean, saved['embed_mean'].numpy())
++    assert np.array_equal(agent.features.embed_std, saved['embed_std'].numpy())
++
++
++def test_old_checkpoint_without_scaler_still_loads(tmp_path):
++    agent = QAgent(_tiny_checkpoint(tmp_path, with_scaler=False), TemplateGenerator())
++    assert agent.features.embed_mean is None  # raw embeddings, as it was trained
++
++
++def test_checkpoint_with_wrong_feature_size_is_rejected(tmp_path):
++    path = _tiny_checkpoint(tmp_path)
++    obj = torch.load(path, weights_only=True)
++    obj['feature_dim'] = 999
++    torch.save(obj, path)
++    with pytest.raises(ValueError, match='Encoder dimensions changed'):
++        QAgent(path, TemplateGenerator())
++
++
++def test_scaler_standardizes_training_state_embeddings():
++    features = FeatureBuilder(HashedEncoder(dim=16))
++    states = [dict(STATE, title=f'Desk {i}', description=f'oak {i} chair {i % 3}') for i in range(30)]
++    features.fit_scaler(states)
++    z = np.stack([features.state_features(s)[:16] for s in states])
++    assert np.allclose(z.mean(axis=0), 0, atol=1e-5)
++    varying = features.embed_std > 1e-2  # dimensions not hit by the std floor
++    assert np.allclose(z.std(axis=0)[varying], 1, atol=1e-4)
++
++
++class _FakeTokenizer:
++    def __call__(self, text, **_):
++        ids = torch.arange(len(text.split())).unsqueeze(0)  # one id per word
++        return {'input_ids': ids, 'attention_mask': torch.ones_like(ids)}
++
++
++class _FakeTransformer:
++    def __call__(self, input_ids, attention_mask):
++        self.seen = input_ids
++        hidden = input_ids.unsqueeze(-1).float().repeat(1, 1, 3)  # hidden state = token id
++        return type('Out', (), {'last_hidden_state': hidden})
++
++
++def test_gpt2_encoder_keeps_the_end_of_long_texts():
++    fake = type('Gen', (), {})()
++    fake.model = type('M', (), {'transformer': _FakeTransformer()})()
++    fake.tokenizer, fake.device, fake.hidden_size = _FakeTokenizer(), 'cpu', 3
++    encoder = GPT2Encoder(fake)
++    words = 400  # longer than LM_LENGTH = 256
++    encoder.encode(' '.join(['w'] * words))
++    seen = fake.model.transformer.seen[0].tolist()
++    assert len(seen) == LM_LENGTH and seen[-1] == words - 1  # the candidate reply survives
+diff --git a/training/train_q.py b/training/train_q.py
+index 1e6060e..7b571f0 100644
+--- a/training/train_q.py
++++ b/training/train_q.py
+@@ -36,6 +36,7 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
+     if not rows:
+         raise ValueError('No offline transitions available.')
+     features = make_features(encoder, generator)
++    features.fit_scaler([row['state'] for row in rows])  # embedding mean/std from training data
+     dev = device()
+     online = QNetwork(features.dim).to(dev)
+     target = QNetwork(features.dim).to(dev)
+@@ -92,12 +93,16 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
+             optimizer.step()
+             soft_update(target, online, TARGET_TAU)
+             total += float(loss.detach())
+-            if method == 'brac' and row['action']['kind'] == 'offer':
++            if method == 'brac':
++                # Actor step on EVERY dataset state (paper: E_{s~D} over states), using an
++                # offer whose price comes from the actor. Previously only rows whose logged
++                # action was an offer (~8%) updated the actor, so it barely trained.
+                 # Keep Q frozen during actor update, but differentiate Q wrt price.
+                 state_vec = torch.tensor(features.state_features(row['state']), device=dev).unsqueeze(0)
+                 dist = actor.distribution(state_vec)
+                 sampled_price = dist.rsample().clamp(BRAC_PRICE_MIN, BRAC_PRICE_MAX)
+-                q_in = features.pairs(row['state'], [row['action']]).to(dev).detach()
++                offer = {'kind': 'offer', 'text': 'offer', 'price': 1.0}  # price replaced below
++                q_in = features.pairs(row['state'], [offer]).to(dev).detach()
+                 # Action price is immediately after the action text embedding.
+                 price_index = 2 * features.encoder.dim + 5
+                 q_in[:, price_index] = sampled_price
+@@ -116,6 +121,8 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
+     output = Path(output or CHECKPOINTS/f'q_{method}.pt')
+     output.parent.mkdir(parents=True, exist_ok=True)
+     torch.save({'method': method, 'encoder': encoder, 'feature_dim': features.dim,
++                'embed_mean': torch.from_numpy(features.embed_mean),
++                'embed_std': torch.from_numpy(features.embed_std),
+                 'q': online.state_dict(), 'actor': actor.state_dict() if actor else None,
+                 'prior': prior.state_dict() if prior else None,
+                 'train_examples': len(rows)}, output)
+@@ -134,6 +141,9 @@ class QAgent:
+         self.features = make_features(obj['encoder'], generator)
+         if self.features.dim != obj['feature_dim']:
+             raise ValueError('Encoder dimensions changed since Q checkpoint was saved.')
++        if obj.get('embed_mean') is not None:  # absent in checkpoints saved before Phase 3
++            self.features.embed_mean = obj['embed_mean'].numpy()
++            self.features.embed_std = obj['embed_std'].numpy()
+         self.q = QNetwork(self.features.dim)
+         self.q.load_state_dict(obj['q'])
+         self.q.eval()
