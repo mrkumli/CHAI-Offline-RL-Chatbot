@@ -34,6 +34,8 @@ BRAC_BETA = 1.0  # chosen for interim prototype
 BRAC_PRICE_MIN = 0.1  # BRAC sampled prices are clipped to [min, max] x list price
 BRAC_PRICE_MAX = 1.5
 REJECTION_REWARD = -20.0  # paper, Section 3.1
+SIM_MAX_TURNS = 6  # seller turns per simulated negotiation before a 'timeout' failure
+EVAL_EPISODES = 5  # default episodes PER BUYER TYPE; far too few for reliable comparisons
 SUCCESS_MULTIPLIER = 10.0  # paper, Section 3.1
 
 

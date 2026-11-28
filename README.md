@@ -115,3 +115,13 @@ Diagnosed on the real fine-tuned GPT-2 and the existing `checkpoints/q_*.pt`:
   4. The BRAC actor is updated on every dataset state, not only the ~8% of rows whose logged action was an offer.
 - **Same-data comparison** (`results/phase3_q_comparison.json`, 937 transitions, 3 epochs, identical proposals): corr(Q, return) prop/CQL/BRAC 0.035/−0.021/0.071 before fixes → 0.087/0.083/0.144 after; Q spread 0.2–1.1 → 1.8–2.8. Better, but the critics remain weak: train on the full dataset (GPU) before comparing policies.
 - **Compatibility:** old checkpoints have no stored scaler, so they use raw embeddings as trained; on short (simulator) prompts their Q-values are bit-identical under the new code. Retrain all three critics for the corrections to take effect.
+
+## Phase 4 simulator and evaluation (November 2026)
+
+**Buyers** (`simulation/buyers.py`, prices as fractions of list price): each has an opening bid, a budget (reservation), a raise per round, a walk-away ratio and a patience limit. *Cooperative* (opens .85, budget 1.02, +.06 per round) deals easily; *stingy* (opens .62, budget .74, +.015) keeps haggling but needs a big concession; *price-sensitive* (opens .75, budget .88) leaves at once if the ask exceeds its budget by 10%. A buyer accepts any ask no higher than the bid it was about to make, so it never counteroffers above the seller's price (a bug in the earlier version).
+
+**Turns** (`simulation/environment.py`): the buyer opens with a price in a chat message. Each seller turn is accept (deal at the buyer's offer), reject, a price proposal (`offer` or a message with `[PRICE]`, answered by the buyer) or plain chat (the buyer then restates its bid as a formal offer). After `SIM_MAX_TURNS` = 6 seller turns the episode ends as `timeout`. Every episode has one labelled outcome: `seller_accepted`, `buyer_accepted`, `seller_rejected`, `buyer_rejected` or `timeout`.
+
+**Reward:** 10 × sale price / list price on a deal, −20 for any failed episode (paper Sec. 3.1), given once at the end.
+
+**Evaluation:** `python main.py evaluate --episodes 30 --seed 42 --output results/my_eval.json` runs all five policies on identical (buyer, item, seed) scenarios and writes a JSON summary (success with a 95% Wilson interval, normalized revenue, reward ± standard error, turns, outcome counts, fallback rate, candidate diversity, per-buyer breakdown) and a CSV with one row per episode. Episodes that raise an error are recorded as `error` and counted, never skipped. With fewer than 30 episodes per buyer the results are indicative only.

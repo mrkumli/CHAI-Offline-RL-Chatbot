@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 from config import (DATA, RAW_DATA, FIXTURE_RAW, FIXTURE_DATA, CHECKPOINTS, RESULTS,
-                    N_REPLIES, N_PRICES, seed_everything)
+                    N_REPLIES, N_PRICES, SEED, EVAL_EPISODES, seed_everything)
 from data.preprocess import prepare, download_raw, read_jsonl
 from data.fixture import make_fixture
 from models.generator import GPT2Generator, TemplateGenerator
@@ -40,6 +40,7 @@ def main():
         sub.add_argument('--n-prices', type=int, default=N_PRICES)
         if name in ('demo', 'evaluate'):
             sub.add_argument('--checkpoints', type=Path, default=None, help='Folder with q_{method}.pt')
+            sub.add_argument('--seed', type=int, default=SEED, help='Base random seed (default %(default)s)')
         if name == 'train-q':
             sub.add_argument('--method', choices=['prop', 'cql', 'brac'], required=True)
             sub.add_argument('--encoder', choices=['hashed', 'gpt2'], default='hashed')
@@ -50,8 +51,10 @@ def main():
             sub.add_argument('--buyer', choices=['cooperative', 'stingy', 'sensitive'], default='cooperative')
         else:
             sub.add_argument('--policies', default='rule,lm,prop,cql,brac')
-            sub.add_argument('--episodes', type=int, default=5)
+            sub.add_argument('--episodes', type=int, default=EVAL_EPISODES, help='Episodes PER BUYER type')
             sub.add_argument('--label', default='real', choices=['real', 'fixture'])
+            sub.add_argument('--output', type=Path, default=None,
+                             help='JSON path (a .csv with one row per episode is written next to it)')
     subs.add_parser('smoke', help='Run fixture + 3 Q methods + evaluation, no GPT-2 downloads')
     args = parser.parse_args()
     seed_everything()
@@ -99,10 +102,12 @@ def main():
                 seller = QAgent(ckpt_dir/f'q_{args.policy}.pt', gen)
             rows = read_jsonl(args.data_dir/'test_dialogues.jsonl')
             d = rows[0]
-            print('Scenario:', d['title'], '| list price:', d['list_price'])
+            print('Scenario:', d['title'], '| list price:', d['list_price'], '| seed:', args.seed)
             if args.backend == 'template':
                 print('WARNING: template backend is NOT fine-tuned GPT-2.')
+            seed_everything(args.seed)
             simulate(seller, args.buyer, title=d['title'], list_price=d['list_price'],
+                     description=d.get('description') or 'Used item in good condition.',
                      verbose=True, show_q=True,
                      n_replies=args.n_replies, n_prices=args.n_prices)
         else:
@@ -117,9 +122,9 @@ def main():
                     policies[name] = QAgent(ckpt_dir/f'q_{name}.pt', gen)
                 else:
                     parser.error(f'Invalid policy: {name}')
-            path = RESULTS/('fixture_evaluation.json' if args.label == 'fixture' else 'evaluation.json')
+            path = args.output or RESULTS/('fixture_evaluation.json' if args.label == 'fixture' else 'evaluation.json')
             evaluate(policies, read_jsonl(args.data_dir/'test_dialogues.jsonl'), args.episodes, path,
-                     n_replies=args.n_replies, n_prices=args.n_prices)
+                     n_replies=args.n_replies, n_prices=args.n_prices, seed=args.seed)
             print('DATA LABEL:', args.label.upper(), '(user-provided; verify source before reporting)')
 
 
