@@ -24,6 +24,10 @@ N_REPLIES = 5
 N_PRICES = 5
 PRICE_SAMPLE_LOW = 0.70  # paper Sec. 4.1: sample 70%-100% of the previous price
 PRICE_SAMPLE_HIGH = 1.00
+# How candidate prices are proposed (CLI: --price-range):
+#   'paper' - 70%-100% of the previous price (in the simulator: never above the buyer's offer)
+#   'wide'  - between the buyer's latest offer and the seller's own previous ask (list price at first)
+PRICE_RANGE = 'paper'
 FEATURE_DIM = 128  # hashed fallback; GPT-2 encoder uses model hidden size
 Q_HIDDEN = 256  # paper hidden size
 Q_LR = 3e-4  # paper A.2
