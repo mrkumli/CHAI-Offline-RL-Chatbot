@@ -48,6 +48,7 @@ results/*
 # Local working notes and AI-assistant files (kept on disk, never committed)
 PROJECT_CONTEXT.md
 PROJECT_STATUS.md
+REPORT_REVIEW.md
 CLAUDE.md
 AGENTS.md
 .claude/
