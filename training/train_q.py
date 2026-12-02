@@ -7,6 +7,7 @@ replacement), not the simulator.
 import random
 from pathlib import Path
 import torch
+import config
 from config import (DATA, CHECKPOINTS, Q_LR, GAMMA, TARGET_TAU, CQL_ALPHA, REJECTION_REWARD,
                     BRAC_BETA, BRAC_PRICE_MIN, BRAC_PRICE_MAX, seed_everything, device)
 from data.preprocess import read_jsonl, PRICE_TOKEN
@@ -131,7 +132,7 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
                 'embed_std': torch.from_numpy(features.embed_std),
                 'q': online.state_dict(), 'actor': actor.state_dict() if actor else None,
                 'prior': prior.state_dict() if prior else None,
-                'train_examples': len(rows),
+                'train_examples': len(rows), 'price_range': config.PRICE_RANGE,
                 'failed_penalty': float(REJECTION_REWARD if failed_penalty is None else failed_penalty)}, output)
     print('Saved critic:', output)
     return output

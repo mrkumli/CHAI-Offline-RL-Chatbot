@@ -1,6 +1,7 @@
 """CHAI-prop: sample realistic candidate actions and maximize target Q over them."""
 import random
 import torch
+import config
 from config import N_REPLIES, N_PRICES, PRICE_SAMPLE_LOW, PRICE_SAMPLE_HIGH
 from data.preprocess import PRICE_TOKEN
 
@@ -11,6 +12,24 @@ def price_proposals(previous_price, count=N_PRICES, sampler=None):
     # Paper Sec. 4.1: uniform in 70%-100% of previous offer.
     base = float(previous_price or 1)
     return [random.uniform(PRICE_SAMPLE_LOW * base, PRICE_SAMPLE_HIGH * base) for _ in range(count)]
+
+
+def latest_price(state, role):
+    """Most recent price said by 'buyer' or 'seller' in the history, or None."""
+    return next((h['price'] for h in reversed(state.get('history', []))
+                 if h.get('role') == role and h.get('price') is not None), None)
+
+
+def wide_price_proposals(state, count=N_PRICES):
+    """Uniform between the buyer's latest offer and the seller's own previous ask.
+
+    Before the seller has asked anything, the upper end is the list price (1.0),
+    so the seller can open high and concede toward the buyer instead of never
+    asking more than the buyer already offered.
+    """
+    low = float(latest_price(state, 'buyer') or state.get('last_price') or 1)
+    high = max(low, float(latest_price(state, 'seller') or 1.0))
+    return [random.uniform(low, high) for _ in range(count)]
 
 
 def candidates(state, generator, n_replies=N_REPLIES, n_prices=N_PRICES, price_sampler=None):
@@ -24,7 +43,10 @@ def candidates(state, generator, n_replies=N_REPLIES, n_prices=N_PRICES, price_s
     replies = generator.sample(state, n_replies)
     if not replies:
         raise ValueError('Generator returned no replies; cannot construct actions.')
-    prices = price_proposals(state.get('last_price', 1.0), n_prices, price_sampler)
+    if config.PRICE_RANGE == 'wide' and price_sampler is None:
+        prices = wide_price_proposals(state, n_prices)
+    else:
+        prices = price_proposals(state.get('last_price', 1.0), n_prices, price_sampler)
     actions = []
     seen = set()
     for reply in replies:

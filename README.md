@@ -105,7 +105,7 @@ python main.py train-q --method cql  --encoder gpt2 --epochs 3
 python main.py train-q --method brac --encoder gpt2 --epochs 3
 ```
 
-Useful options: `--max-train N` (use only N transitions), `--n-replies` / `--n-prices` (candidates per turn, default 5 × 5), `--failed-penalty X` (experiment: reward for rejected deals instead of −20). Hyperparameters live in `config.py`.
+Useful options: `--max-train N` (use only N transitions), `--n-replies` / `--n-prices` (candidates per turn, default 5 × 5), `--failed-penalty X` (experiment: reward for rejected deals instead of −20), `--price-range paper|wide` (also for `demo` and `evaluate`; see Limitations). Hyperparameters live in `config.py`.
 
 ## 3. Run a negotiation (demo)
 
@@ -185,7 +185,7 @@ The CHAI methods are statistically tied with GPT-2 (paired 95% intervals include
 ## Limitations
 
 - Small data and model: critics trained on 200–937 transitions are nearly flat; results would need a full-data GPU retrain.
-- Candidate prices are 70–100% of the buyer's current bid (paper rule applied to our simulator), so the CHAI sellers never ask above the buyer's offer; this caps revenue.
+- By default, candidate prices are 70–100% of the buyer's current bid (paper rule applied to our simulator), so the sellers never ask above the buyer's offer; this caps revenue. `--price-range wide` instead samples between the buyer's offer and the seller's own previous ask (list price on the first turn). The existing critics were trained with the default range.
 - Buyers are scripted; response quality (fluency, honesty) is not measured by humans.
 - GPT-2 often writes bare numbers instead of `[PRICE]`, and many samples are duplicates (54–67%).
 - Results are reproducible on the same machine with the same seed and checkpoints; other hardware may sample differently.

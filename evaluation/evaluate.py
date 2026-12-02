@@ -14,6 +14,7 @@ import csv
 import json
 import math
 from pathlib import Path
+import config
 from config import RESULTS, SEED, N_REPLIES, N_PRICES, EVAL_EPISODES, seed_everything
 from simulation.buyers import BUYER_STYLES
 from simulation.environment import simulate, OUTCOMES
@@ -114,6 +115,7 @@ def evaluate(policies, dialogues, episodes=EVAL_EPISODES, output=RESULTS / 'eval
         'episodes_per_buyer': episodes, 'total_episodes_per_policy': len(scenarios),
         'buyer_types': list(BUYER_STYLES), 'buyer_parameters': BUYER_STYLES,
         'base_seed': seed, 'n_replies': n_replies, 'n_prices': n_prices,
+        'price_range': config.PRICE_RANGE,
         'distinct_items': len({s['item_id'] for s in scenarios}),
         'reliability_note': (f'{episodes} episodes per buyer type. Fewer than {RELIABLE_EPISODES} '
                              'per buyer gives wide confidence intervals: treat differences '

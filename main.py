@@ -1,6 +1,7 @@
 """CLI entrypoint. Run 'python main.py --help' for all demo commands."""
 import argparse
 from pathlib import Path
+import config
 from config import (DATA, RAW_DATA, FIXTURE_RAW, FIXTURE_DATA, CHECKPOINTS, RESULTS,
                     N_REPLIES, N_PRICES, SEED, EVAL_EPISODES, seed_everything)
 from data.preprocess import prepare, download_raw, read_jsonl
@@ -67,6 +68,9 @@ def main():
         sub.add_argument('--generator', type=Path, default=CHECKPOINTS/'generator')
         sub.add_argument('--n-replies', type=int, default=N_REPLIES)
         sub.add_argument('--n-prices', type=int, default=N_PRICES)
+        sub.add_argument('--price-range', choices=['paper', 'wide'], default=config.PRICE_RANGE,
+                         help="Candidate prices: 'paper' = 70-100%% of previous price; "
+                              "'wide' = between buyer's offer and seller's previous ask (default %(default)s)")
         if name in ('train-q', 'evaluate'):
             sub.add_argument('--overwrite', action='store_true', help='Allow replacing an existing output file')
         if name in ('demo', 'evaluate'):
@@ -120,6 +124,7 @@ def main():
     elif args.cmd == 'train-q':
         q_save = args.output or (CHECKPOINTS/'fixture' if args.backend == 'template' else CHECKPOINTS)/f'q_{args.method}.pt'
         refuse_overwrite([q_save])
+        config.PRICE_RANGE = args.price_range
         train_q(args.method, get_generator(args), encoder=args.encoder, episodes=args.epochs,
                 output=q_save, train_file=args.data_dir/'train_transitions.jsonl',
                 max_train=args.max_train, n_replies=args.n_replies, n_prices=args.n_prices,
@@ -139,6 +144,7 @@ def main():
                          for m in ('prop', 'cql', 'brac')})
         evaluate(policies, dialogues, episodes=2, output=RESULTS/'fixture_smoke.json')
     else:
+        config.PRICE_RANGE = args.price_range
         if args.cmd == 'evaluate':  # check before loading GPT-2, so a refusal is instant
             path = args.output or RESULTS/('fixture_evaluation.json' if args.label == 'fixture' else 'evaluation.json')
             refuse_overwrite([path, path.with_suffix('.csv')])
