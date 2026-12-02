@@ -187,4 +187,6 @@ The CHAI methods are statistically tied with GPT-2 (paired 95% intervals include
 
 ## Team
 
-Kumail (integration, simulator, evaluation, analysis), Moosa Owais (Q-network and offline RL), Wasiq Shaikh (dataset and GPT-2). Development history: phase branches `phase1-cleanup` … `phase6-final`; the full report is in `docs/`.
+Kumail (integration, simulator, evaluation, analysis), Moosa Owais (Q-network and offline RL), Wasiq Shaikh (dataset and GPT-2). The full report is in `docs/`.
+
+Development history: Phases 1–4 are on the branches `phase1-cleanup`, `phase2-data-gpt2`, `phase3-q-rl` and `phase4-sim-eval`; Phases 5–6 are on `phase5-experiments`.
