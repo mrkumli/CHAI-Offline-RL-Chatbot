@@ -1,0 +1,5 @@
+policy,vs,episodes,mean_reward_difference,std_error,ci95_low,ci95_high,better_episodes,worse_episodes,identical_result_episodes
+Rule-based,GPT-2,90,-7.9166,1.3821,-10.6255,-5.2078,42,30,18
+CHAI-prop,GPT-2,90,-0.079,0.437,-0.9356,0.7776,24,32,34
+CHAI-CQL,GPT-2,90,-0.106,0.4378,-0.9642,0.7521,24,33,33
+CHAI-BRAC,GPT-2,90,-0.89,0.631,-2.1268,0.3467,31,30,29

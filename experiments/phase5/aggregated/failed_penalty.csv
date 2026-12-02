@@ -1,0 +1,4 @@
+train_penalty,episodes,errors,success,success_ci_low,success_ci_high,revenue,price_on_success,reward,reward_se,turns,avg_candidates_per_turn,avg_distinct_replies_per_turn,seller_accepted,buyer_accepted,seller_rejected,buyer_rejected,timeout,reward_own_penalty,by_buyer_success
+-5,90,0,0.9889,0.9397,0.998,0.6756,0.6832,6.5342,0.3214,2.2333,4.2537,3.3184,51,38,1,0,0,6.7009,"{""cooperative"": 1.0, ""stingy"": 1.0, ""sensitive"": 0.967}"
+-20,90,0,0.9889,0.9397,0.998,0.6745,0.6821,6.5232,0.3219,2.2222,4.305,3.345,50,39,1,0,0,6.5232,"{""cooperative"": 1.0, ""stingy"": 1.0, ""sensitive"": 0.967}"
+-50,90,0,0.9889,0.9397,0.998,0.677,0.6846,6.5475,0.3209,2.2222,4.27,3.33,52,37,1,0,0,6.2142,"{""cooperative"": 1.0, ""stingy"": 1.0, ""sensitive"": 0.967}"

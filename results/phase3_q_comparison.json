@@ -1,0 +1,357 @@
+{
+ "metadata": {
+  "what": "OFFLINE critic diagnostics (Phase 3). NOT simulator performance, NOT paper Table 1.",
+  "data": "first 200 CraigslistBargain train dialogues (Phase 2 prepare), 937 seller transitions; metrics on first 400 validation transitions",
+  "config": "encoder=gpt2 (fine-tuned GPT-2 small checkpoint), epochs=3, n_replies=5, n_prices=5, gamma=0.99, lr=3e-4, tau=0.05, CQL_ALPHA=1, BRAC_BETA=1, seed 42",
+  "same_inputs": "identical dialogues and identical cached GPT-2 proposals for every method and code version; only the code differs",
+  "versions": {
+   "historical": "checkpoints/q_*.pt as trained in Nov 2026 (200 transitions, 2 epochs), evaluated with their original code",
+   "before_fixes": "Phase 2 code retrained on the same 937 transitions",
+   "after_fixes": "Phase 3 code retrained on the same 937 transitions"
+  },
+  "metrics": {
+   "corr_Q_return_val": "Pearson correlation of Q(s, logged a) with the discounted Monte Carlo return",
+   "accept_minus_reject_mean": "mean Q(s,accept)-Q(s,reject) on states after a buyer offer (true difference is roughly 10*price+20, i.e. about 28)",
+   "sim_states_(n_cands,max_softmax_prob)": "on 3 simulator first-turn states: number of distinct GPT-2 candidates and largest selection probability"
+  }
+ },
+ "historical": {
+  "prop": {
+   "corr_Q_return_val": 0.05,
+   "Q_std_val": 0.187,
+   "Q_mean_val": 2.53,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.016,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": -0.002,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ]
+  },
+  "cql": {
+   "corr_Q_return_val": 0.055,
+   "Q_std_val": 0.237,
+   "Q_mean_val": 3.13,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.053,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": 0.015,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ]
+  },
+  "brac": {
+   "corr_Q_return_val": 0.037,
+   "Q_std_val": 0.203,
+   "Q_mean_val": 2.59,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.016,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": -0.001,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ],
+   "brac_actor_vs_prior": [
+    {
+     "bid": 0.62,
+     "actor": [
+      0.725,
+      0.203
+     ],
+     "prior": [
+      0.625,
+      0.064
+     ],
+     "KL": 4.692
+    },
+    {
+     "bid": 0.75,
+     "actor": [
+      0.725,
+      0.203
+     ],
+     "prior": [
+      0.723,
+      0.081
+     ],
+     "KL": 1.723
+    },
+    {
+     "bid": 0.85,
+     "actor": [
+      0.725,
+      0.203
+     ],
+     "prior": [
+      0.799,
+      0.095
+     ],
+     "KL": 1.35
+    }
+   ]
+  }
+ },
+ "before_fixes": {
+  "prop": {
+   "corr_Q_return_val": 0.035,
+   "Q_std_val": 0.229,
+   "Q_mean_val": 8.13,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.144,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": 0.005,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ]
+  },
+  "cql": {
+   "corr_Q_return_val": -0.021,
+   "Q_std_val": 1.066,
+   "Q_mean_val": 7.35,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.587,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": 0.194,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ]
+  },
+  "brac": {
+   "corr_Q_return_val": 0.071,
+   "Q_std_val": 0.31,
+   "Q_mean_val": 8.63,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.168,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": 0.006,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ],
+   "brac_actor_vs_prior": [
+    {
+     "bid": 0.62,
+     "actor": [
+      0.874,
+      0.131
+     ],
+     "prior": [
+      0.73,
+      0.163
+     ],
+     "KL": 0.432
+    },
+    {
+     "bid": 0.75,
+     "actor": [
+      0.874,
+      0.131
+     ],
+     "prior": [
+      0.79,
+      0.141
+     ],
+     "KL": 0.18
+    },
+    {
+     "bid": 0.85,
+     "actor": [
+      0.874,
+      0.131
+     ],
+     "prior": [
+      0.837,
+      0.125
+     ],
+     "KL": 0.047
+    }
+   ]
+  }
+ },
+ "after_fixes": {
+  "prop": {
+   "corr_Q_return_val": 0.087,
+   "Q_std_val": 2.556,
+   "Q_mean_val": 7.89,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.211,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": 0.029,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ]
+  },
+  "cql": {
+   "corr_Q_return_val": 0.083,
+   "Q_std_val": 2.753,
+   "Q_mean_val": 6.22,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.358,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": 0.129,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ]
+  },
+  "brac": {
+   "corr_Q_return_val": 0.144,
+   "Q_std_val": 1.808,
+   "Q_mean_val": 6.22,
+   "return_mean_val": 3.46,
+   "accept_minus_reject_mean": 0.276,
+   "accept_preferred_share": 1.0,
+   "offer_price_1.0_minus_0.6": 0.034,
+   "sim_states_(n_cands,max_softmax_prob)": [
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ],
+    [
+     1,
+     1.0
+    ]
+   ],
+   "brac_actor_vs_prior": [
+    {
+     "bid": 0.62,
+     "actor": [
+      0.858,
+      0.089
+     ],
+     "prior": [
+      0.73,
+      0.163
+     ],
+     "KL": 0.563
+    },
+    {
+     "bid": 0.75,
+     "actor": [
+      0.859,
+      0.089
+     ],
+     "prior": [
+      0.79,
+      0.141
+     ],
+     "KL": 0.28
+    },
+    {
+     "bid": 0.85,
+     "actor": [
+      0.859,
+      0.088
+     ],
+     "prior": [
+      0.837,
+      0.125
+     ],
+     "KL": 0.113
+    }
+   ]
+  }
+ },
+ "train_seconds_cpu": {
+  "before_fixes": {
+   "prop": 1506,
+   "cql": 159,
+   "brac": 19
+  },
+  "after_fixes": {
+   "prop": 5155,
+   "cql": 685,
+   "brac": 174
+  }
+ }
+}

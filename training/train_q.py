@@ -7,7 +7,7 @@ replacement), not the simulator.
 import random
 from pathlib import Path
 import torch
-from config import (DATA, CHECKPOINTS, Q_LR, GAMMA, TARGET_TAU, CQL_ALPHA,
+from config import (DATA, CHECKPOINTS, Q_LR, GAMMA, TARGET_TAU, CQL_ALPHA, REJECTION_REWARD,
                     BRAC_BETA, BRAC_PRICE_MIN, BRAC_PRICE_MAX, seed_everything, device)
 from data.preprocess import read_jsonl, PRICE_TOKEN
 from models.q_network import QNetwork, soft_update
@@ -26,7 +26,8 @@ def make_features(encoder, generator=None):
 
 
 def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
-            output=None, train_file=DATA/'train_transitions.jsonl', n_replies=5, n_prices=5):
+            output=None, train_file=DATA/'train_transitions.jsonl', n_replies=5, n_prices=5,
+            failed_penalty=None):
     if method not in ('prop', 'cql', 'brac'):
         raise ValueError('Method must be prop, cql, or brac.')
     seed_everything()
@@ -35,7 +36,13 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
         rows = rows[:max_train]
     if not rows:
         raise ValueError('No offline transitions available.')
+    if failed_penalty is not None:
+        # Penalty experiment: change ONLY the reward of rejected deals (default -20).
+        for row in rows:
+            if row['done'] and row['outcome'] == 'reject':
+                row['reward'] = float(failed_penalty)
     features = make_features(encoder, generator)
+    features.fit_scaler([row['state'] for row in rows])  # embedding mean/std from training data
     dev = device()
     online = QNetwork(features.dim).to(dev)
     target = QNetwork(features.dim).to(dev)
@@ -92,12 +99,16 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
             optimizer.step()
             soft_update(target, online, TARGET_TAU)
             total += float(loss.detach())
-            if method == 'brac' and row['action']['kind'] == 'offer':
+            if method == 'brac':
+                # Actor step on EVERY dataset state (paper: E_{s~D} over states), using an
+                # offer whose price comes from the actor. Previously only rows whose logged
+                # action was an offer (~8%) updated the actor, so it barely trained.
                 # Keep Q frozen during actor update, but differentiate Q wrt price.
                 state_vec = torch.tensor(features.state_features(row['state']), device=dev).unsqueeze(0)
                 dist = actor.distribution(state_vec)
                 sampled_price = dist.rsample().clamp(BRAC_PRICE_MIN, BRAC_PRICE_MAX)
-                q_in = features.pairs(row['state'], [row['action']]).to(dev).detach()
+                offer = {'kind': 'offer', 'text': 'offer', 'price': 1.0}  # price replaced below
+                q_in = features.pairs(row['state'], [offer]).to(dev).detach()
                 # Action price is immediately after the action text embedding.
                 price_index = 2 * features.encoder.dim + 5
                 q_in[:, price_index] = sampled_price
@@ -116,9 +127,12 @@ def train_q(method, generator, encoder='hashed', episodes=3, max_train=0,
     output = Path(output or CHECKPOINTS/f'q_{method}.pt')
     output.parent.mkdir(parents=True, exist_ok=True)
     torch.save({'method': method, 'encoder': encoder, 'feature_dim': features.dim,
+                'embed_mean': torch.from_numpy(features.embed_mean),
+                'embed_std': torch.from_numpy(features.embed_std),
                 'q': online.state_dict(), 'actor': actor.state_dict() if actor else None,
                 'prior': prior.state_dict() if prior else None,
-                'train_examples': len(rows)}, output)
+                'train_examples': len(rows),
+                'failed_penalty': float(REJECTION_REWARD if failed_penalty is None else failed_penalty)}, output)
     print('Saved critic:', output)
     return output
 
@@ -134,6 +148,9 @@ class QAgent:
         self.features = make_features(obj['encoder'], generator)
         if self.features.dim != obj['feature_dim']:
             raise ValueError('Encoder dimensions changed since Q checkpoint was saved.')
+        if obj.get('embed_mean') is not None:  # absent in checkpoints saved before Phase 3
+            self.features.embed_mean = obj['embed_mean'].numpy()
+            self.features.embed_std = obj['embed_std'].numpy()
         self.q = QNetwork(self.features.dim)
         self.q.load_state_dict(obj['q'])
         self.q.eval()
@@ -156,7 +173,7 @@ class QAgent:
             # Paper softmax selection rather than unconditional argmax.
             selected = int(torch.multinomial(torch.softmax(values, 0), 1).item())
         if show:
-            print(f'Unique candidate actions: {len(opts)} (requested up to {n_replies} replies x {n_prices} prices).')
+            print(f'\n[seller turn] Unique candidate actions: {len(opts)} (requested up to {n_replies} replies x {n_prices} prices).')
             distinct_q = len({round(float(q), 6) for q in values})
             if distinct_q == 1:
                 print('NOTE: All Q-values are equal at 6 decimals. If only one action exists, this is expected; '

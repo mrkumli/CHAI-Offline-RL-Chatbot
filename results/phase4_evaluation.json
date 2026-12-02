@@ -1,0 +1,654 @@
+{
+  "metadata": {
+    "episodes_per_buyer": 10,
+    "total_episodes_per_policy": 30,
+    "buyer_types": [
+      "cooperative",
+      "stingy",
+      "sensitive"
+    ],
+    "buyer_parameters": {
+      "cooperative": {
+        "first_bid": 0.85,
+        "reservation": 1.02,
+        "step": 0.06,
+        "walk_away": 1.3,
+        "patience": 5
+      },
+      "stingy": {
+        "first_bid": 0.62,
+        "reservation": 0.74,
+        "step": 0.015,
+        "walk_away": 1.5,
+        "patience": 5
+      },
+      "sensitive": {
+        "first_bid": 0.75,
+        "reservation": 0.88,
+        "step": 0.035,
+        "walk_away": 1.1,
+        "patience": 5
+      }
+    },
+    "base_seed": 42,
+    "n_replies": 5,
+    "n_prices": 5,
+    "distinct_items": 10,
+    "reliability_note": "10 episodes per buyer type. Fewer than 30 per buyer gives wide confidence intervals: treat differences between policies as indicative only.",
+    "fallback_note": "gpt2_fallback means GPT-2 generated no usable text after bounded retries; these actions are NOT GPT-2 outputs",
+    "quality_note": "No human ratings collected; utterance fluency/coherence is not measured.",
+    "note": "Hand-coded buyer simulator; NOT CHAI paper Table 1"
+  },
+  "policies": {
+    "rule": {
+      "episodes": 30,
+      "completed_episodes": 30,
+      "errored_episodes": 0,
+      "deal_success_rate": 0.6666666666666666,
+      "deal_success_95ci": [
+        0.4878,
+        0.8077
+      ],
+      "avg_normalized_revenue_all": 0.5433333333333333,
+      "avg_normalized_price_on_success": 0.8150000000000001,
+      "avg_price_on_success_dollars": 1140.4295,
+      "avg_seller_reward": -1.2333333333333334,
+      "seller_reward_std_error": 2.4647553949810357,
+      "avg_turns": 2.3333333333333335,
+      "outcomes": {
+        "seller_accepted": 10,
+        "buyer_accepted": 10,
+        "seller_rejected": 0,
+        "buyer_rejected": 10,
+        "timeout": 0
+      },
+      "fallback_seller_turns": 0,
+      "fallback_seller_turn_rate": 0.0,
+      "avg_candidate_actions_per_turn": null,
+      "avg_distinct_replies_per_turn": null,
+      "single_candidate_turn_rate": null,
+      "avg_actionable_candidates_per_turn": null,
+      "distinct_seller_utterance_fraction": 0.14285714285714285,
+      "by_buyer": {
+        "cooperative": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.85,
+          "avg_normalized_price_on_success": 0.85,
+          "avg_price_on_success_dollars": 1189.405,
+          "avg_seller_reward": 8.5,
+          "seller_reward_std_error": 1.8724445165742405e-16,
+          "avg_turns": 1.0,
+          "outcomes": {
+            "seller_accepted": 10,
+            "buyer_accepted": 0,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": null,
+          "avg_distinct_replies_per_turn": null,
+          "single_candidate_turn_rate": null,
+          "avg_actionable_candidates_per_turn": null,
+          "distinct_seller_utterance_fraction": 0.1
+        },
+        "stingy": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 0.0,
+          "deal_success_95ci": [
+            -0.0,
+            0.2775
+          ],
+          "avg_normalized_revenue_all": 0.0,
+          "avg_normalized_price_on_success": null,
+          "avg_price_on_success_dollars": null,
+          "avg_seller_reward": -20.0,
+          "seller_reward_std_error": 0.0,
+          "avg_turns": 5.0,
+          "outcomes": {
+            "seller_accepted": 0,
+            "buyer_accepted": 0,
+            "seller_rejected": 0,
+            "buyer_rejected": 10,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": null,
+          "avg_distinct_replies_per_turn": null,
+          "single_candidate_turn_rate": null,
+          "avg_actionable_candidates_per_turn": null,
+          "distinct_seller_utterance_fraction": 0.18
+        },
+        "sensitive": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.78,
+          "avg_normalized_price_on_success": 0.78,
+          "avg_price_on_success_dollars": 1091.4540000000002,
+          "avg_seller_reward": 7.8,
+          "seller_reward_std_error": 2.293266818639604e-16,
+          "avg_turns": 1.0,
+          "outcomes": {
+            "seller_accepted": 0,
+            "buyer_accepted": 10,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": null,
+          "avg_distinct_replies_per_turn": null,
+          "single_candidate_turn_rate": null,
+          "avg_actionable_candidates_per_turn": null,
+          "distinct_seller_utterance_fraction": 0.9
+        }
+      }
+    },
+    "lm": {
+      "episodes": 30,
+      "completed_episodes": 30,
+      "errored_episodes": 0,
+      "deal_success_rate": 1.0,
+      "deal_success_95ci": [
+        0.8865,
+        1.0
+      ],
+      "avg_normalized_revenue_all": 0.6910218281080686,
+      "avg_normalized_price_on_success": 0.6910218281080686,
+      "avg_price_on_success_dollars": 946.7221235576857,
+      "avg_seller_reward": 6.910218281080686,
+      "seller_reward_std_error": 0.2447139683202888,
+      "avg_turns": 2.2666666666666666,
+      "outcomes": {
+        "seller_accepted": 19,
+        "buyer_accepted": 11,
+        "seller_rejected": 0,
+        "buyer_rejected": 0,
+        "timeout": 0
+      },
+      "fallback_seller_turns": 0,
+      "fallback_seller_turn_rate": 0.0,
+      "avg_candidate_actions_per_turn": 4.102941176470588,
+      "avg_distinct_replies_per_turn": 3.2794117647058822,
+      "single_candidate_turn_rate": 0.22058823529411764,
+      "avg_actionable_candidates_per_turn": 1.6029411764705883,
+      "distinct_seller_utterance_fraction": 0.7205882352941176,
+      "by_buyer": {
+        "cooperative": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.8274283735285565,
+          "avg_normalized_price_on_success": 0.8274283735285565,
+          "avg_price_on_success_dollars": 1162.3190482342675,
+          "avg_seller_reward": 8.274283735285563,
+          "seller_reward_std_error": 0.22571626471443612,
+          "avg_turns": 2.2,
+          "outcomes": {
+            "seller_accepted": 9,
+            "buyer_accepted": 1,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 3.727272727272727,
+          "avg_distinct_replies_per_turn": 3.3636363636363638,
+          "single_candidate_turn_rate": 0.2727272727272727,
+          "avg_actionable_candidates_per_turn": 1.0454545454545454,
+          "distinct_seller_utterance_fraction": 0.6363636363636364
+        },
+        "stingy": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.5580260001267048,
+          "avg_normalized_price_on_success": 0.5580260001267048,
+          "avg_price_on_success_dollars": 745.3279616689796,
+          "avg_seller_reward": 5.580260001267048,
+          "seller_reward_std_error": 0.22937652166547698,
+          "avg_turns": 2.5,
+          "outcomes": {
+            "seller_accepted": 4,
+            "buyer_accepted": 6,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.48,
+          "avg_distinct_replies_per_turn": 3.2,
+          "single_candidate_turn_rate": 0.12,
+          "avg_actionable_candidates_per_turn": 2.2,
+          "distinct_seller_utterance_fraction": 0.88
+        },
+        "sensitive": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.6876111106689448,
+          "avg_normalized_price_on_success": 0.6876111106689448,
+          "avg_price_on_success_dollars": 932.5193607698099,
+          "avg_seller_reward": 6.876111106689447,
+          "seller_reward_std_error": 0.2681850337496336,
+          "avg_turns": 2.1,
+          "outcomes": {
+            "seller_accepted": 6,
+            "buyer_accepted": 4,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.0476190476190474,
+          "avg_distinct_replies_per_turn": 3.2857142857142856,
+          "single_candidate_turn_rate": 0.2857142857142857,
+          "avg_actionable_candidates_per_turn": 1.4761904761904763,
+          "distinct_seller_utterance_fraction": 0.7619047619047619
+        }
+      }
+    },
+    "prop": {
+      "episodes": 30,
+      "completed_episodes": 30,
+      "errored_episodes": 0,
+      "deal_success_rate": 0.9666666666666667,
+      "deal_success_95ci": [
+        0.8333,
+        0.9941
+      ],
+      "avg_normalized_revenue_all": 0.6762631377684306,
+      "avg_normalized_price_on_success": 0.6995825563121696,
+      "avg_price_on_success_dollars": 817.5990645521616,
+      "avg_seller_reward": 6.09596471101764,
+      "seller_reward_std_error": 0.9234714328442737,
+      "avg_turns": 2.5,
+      "outcomes": {
+        "seller_accepted": 18,
+        "buyer_accepted": 11,
+        "seller_rejected": 1,
+        "buyer_rejected": 0,
+        "timeout": 0
+      },
+      "fallback_seller_turns": 0,
+      "fallback_seller_turn_rate": 0.0,
+      "avg_candidate_actions_per_turn": 4.4,
+      "avg_distinct_replies_per_turn": 3.3333333333333335,
+      "single_candidate_turn_rate": 0.13333333333333333,
+      "avg_actionable_candidates_per_turn": 1.9466666666666668,
+      "distinct_seller_utterance_fraction": 0.76,
+      "by_buyer": {
+        "cooperative": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.7874199668515336,
+          "avg_normalized_price_on_success": 0.7874199668515336,
+          "avg_price_on_success_dollars": 1100.881590262692,
+          "avg_seller_reward": 7.874199668515336,
+          "seller_reward_std_error": 0.32959258553893406,
+          "avg_turns": 2.5,
+          "outcomes": {
+            "seller_accepted": 7,
+            "buyer_accepted": 3,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.04,
+          "avg_distinct_replies_per_turn": 3.24,
+          "single_candidate_turn_rate": 0.16,
+          "avg_actionable_candidates_per_turn": 1.6,
+          "distinct_seller_utterance_fraction": 0.72
+        },
+        "stingy": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.5744001455995354,
+          "avg_normalized_price_on_success": 0.5744001455995354,
+          "avg_price_on_success_dollars": 784.5057622976299,
+          "avg_seller_reward": 5.744001455995354,
+          "seller_reward_std_error": 0.15519550831932605,
+          "avg_turns": 2.5,
+          "outcomes": {
+            "seller_accepted": 3,
+            "buyer_accepted": 7,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 5.12,
+          "avg_distinct_replies_per_turn": 3.52,
+          "single_candidate_turn_rate": 0.04,
+          "avg_actionable_candidates_per_turn": 2.64,
+          "distinct_seller_utterance_fraction": 0.92
+        },
+        "sensitive": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 0.9,
+          "deal_success_95ci": [
+            0.5958,
+            0.9821
+          ],
+          "avg_normalized_revenue_all": 0.6669693008542227,
+          "avg_normalized_price_on_success": 0.7410770009491363,
+          "avg_price_on_success_dollars": 539.6110384899408,
+          "avg_seller_reward": 4.669693008542227,
+          "seller_reward_std_error": 2.7422386325951376,
+          "avg_turns": 2.5,
+          "outcomes": {
+            "seller_accepted": 8,
+            "buyer_accepted": 1,
+            "seller_rejected": 1,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.04,
+          "avg_distinct_replies_per_turn": 3.24,
+          "single_candidate_turn_rate": 0.2,
+          "avg_actionable_candidates_per_turn": 1.6,
+          "distinct_seller_utterance_fraction": 0.72
+        }
+      }
+    },
+    "cql": {
+      "episodes": 30,
+      "completed_episodes": 30,
+      "errored_episodes": 0,
+      "deal_success_rate": 0.9666666666666667,
+      "deal_success_95ci": [
+        0.8333,
+        0.9941
+      ],
+      "avg_normalized_revenue_all": 0.6681440013861337,
+      "avg_normalized_price_on_success": 0.6911834497097935,
+      "avg_price_on_success_dollars": 815.2893102365081,
+      "avg_seller_reward": 6.01477334719467,
+      "seller_reward_std_error": 0.9197447249428498,
+      "avg_turns": 2.5,
+      "outcomes": {
+        "seller_accepted": 17,
+        "buyer_accepted": 12,
+        "seller_rejected": 1,
+        "buyer_rejected": 0,
+        "timeout": 0
+      },
+      "fallback_seller_turns": 0,
+      "fallback_seller_turn_rate": 0.0,
+      "avg_candidate_actions_per_turn": 4.4,
+      "avg_distinct_replies_per_turn": 3.3333333333333335,
+      "single_candidate_turn_rate": 0.13333333333333333,
+      "avg_actionable_candidates_per_turn": 1.9466666666666668,
+      "distinct_seller_utterance_fraction": 0.7733333333333333,
+      "by_buyer": {
+        "cooperative": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.7630625577046428,
+          "avg_normalized_price_on_success": 0.7630625577046428,
+          "avg_price_on_success_dollars": 1094.1833027472971,
+          "avg_seller_reward": 7.630625577046429,
+          "seller_reward_std_error": 0.3661783111378107,
+          "avg_turns": 2.5,
+          "outcomes": {
+            "seller_accepted": 6,
+            "buyer_accepted": 4,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.04,
+          "avg_distinct_replies_per_turn": 3.24,
+          "single_candidate_turn_rate": 0.16,
+          "avg_actionable_candidates_per_turn": 1.6,
+          "distinct_seller_utterance_fraction": 0.76
+        },
+        "stingy": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.5744001455995354,
+          "avg_normalized_price_on_success": 0.5744001455995354,
+          "avg_price_on_success_dollars": 784.5057622976299,
+          "avg_seller_reward": 5.744001455995354,
+          "seller_reward_std_error": 0.15519550831932605,
+          "avg_turns": 2.5,
+          "outcomes": {
+            "seller_accepted": 3,
+            "buyer_accepted": 7,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 5.12,
+          "avg_distinct_replies_per_turn": 3.52,
+          "single_candidate_turn_rate": 0.04,
+          "avg_actionable_candidates_per_turn": 2.64,
+          "distinct_seller_utterance_fraction": 0.92
+        },
+        "sensitive": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 0.9,
+          "deal_success_95ci": [
+            0.5958,
+            0.9821
+          ],
+          "avg_normalized_revenue_all": 0.6669693008542227,
+          "avg_normalized_price_on_success": 0.7410770009491363,
+          "avg_price_on_success_dollars": 539.6110384899408,
+          "avg_seller_reward": 4.669693008542227,
+          "seller_reward_std_error": 2.7422386325951376,
+          "avg_turns": 2.5,
+          "outcomes": {
+            "seller_accepted": 8,
+            "buyer_accepted": 1,
+            "seller_rejected": 1,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.04,
+          "avg_distinct_replies_per_turn": 3.24,
+          "single_candidate_turn_rate": 0.2,
+          "avg_actionable_candidates_per_turn": 1.6,
+          "distinct_seller_utterance_fraction": 0.72
+        }
+      }
+    },
+    "brac": {
+      "episodes": 30,
+      "completed_episodes": 30,
+      "errored_episodes": 0,
+      "deal_success_rate": 0.9666666666666667,
+      "deal_success_95ci": [
+        0.8333,
+        0.9941
+      ],
+      "avg_normalized_revenue_all": 0.6382889758745829,
+      "avg_normalized_price_on_success": 0.6602989405599133,
+      "avg_price_on_success_dollars": 892.4626972356747,
+      "avg_seller_reward": 5.716223092079162,
+      "seller_reward_std_error": 0.936053145228034,
+      "avg_turns": 2.7333333333333334,
+      "outcomes": {
+        "seller_accepted": 17,
+        "buyer_accepted": 12,
+        "seller_rejected": 0,
+        "buyer_rejected": 0,
+        "timeout": 1
+      },
+      "fallback_seller_turns": 0,
+      "fallback_seller_turn_rate": 0.0,
+      "avg_candidate_actions_per_turn": 4.475609756097561,
+      "avg_distinct_replies_per_turn": 3.451219512195122,
+      "single_candidate_turn_rate": 0.13414634146341464,
+      "avg_actionable_candidates_per_turn": 1.9024390243902438,
+      "distinct_seller_utterance_fraction": 0.7926829268292683,
+      "by_buyer": {
+        "cooperative": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.7884270138740539,
+          "avg_normalized_price_on_success": 0.7884270138740539,
+          "avg_price_on_success_dollars": 1103.8974638724326,
+          "avg_seller_reward": 7.88427013874054,
+          "seller_reward_std_error": 0.5013190767348933,
+          "avg_turns": 2.7,
+          "outcomes": {
+            "seller_accepted": 7,
+            "buyer_accepted": 3,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.2592592592592595,
+          "avg_distinct_replies_per_turn": 3.2222222222222223,
+          "single_candidate_turn_rate": 0.1111111111111111,
+          "avg_actionable_candidates_per_turn": 1.9259259259259258,
+          "distinct_seller_utterance_fraction": 0.7407407407407407
+        },
+        "stingy": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 1.0,
+          "deal_success_95ci": [
+            0.7225,
+            1.0
+          ],
+          "avg_normalized_revenue_all": 0.5805671569108963,
+          "avg_normalized_price_on_success": 0.5805671569108963,
+          "avg_price_on_success_dollars": 654.6887973821164,
+          "avg_seller_reward": 5.805671569108963,
+          "seller_reward_std_error": 0.2884915744999982,
+          "avg_turns": 2.6,
+          "outcomes": {
+            "seller_accepted": 7,
+            "buyer_accepted": 3,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 0
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.269230769230769,
+          "avg_distinct_replies_per_turn": 3.3461538461538463,
+          "single_candidate_turn_rate": 0.19230769230769232,
+          "avg_actionable_candidates_per_turn": 1.7692307692307692,
+          "distinct_seller_utterance_fraction": 0.7692307692307693
+        },
+        "sensitive": {
+          "episodes": 10,
+          "completed_episodes": 10,
+          "errored_episodes": 0,
+          "deal_success_rate": 0.9,
+          "deal_success_95ci": [
+            0.5958,
+            0.9821
+          ],
+          "avg_normalized_revenue_all": 0.5458727568387985,
+          "avg_normalized_price_on_success": 0.6065252853764428,
+          "avg_price_on_success_dollars": 921.7284008098973,
+          "avg_seller_reward": 3.4587275683879852,
+          "seller_reward_std_error": 2.6544168385871405,
+          "avg_turns": 2.9,
+          "outcomes": {
+            "seller_accepted": 3,
+            "buyer_accepted": 6,
+            "seller_rejected": 0,
+            "buyer_rejected": 0,
+            "timeout": 1
+          },
+          "fallback_seller_turns": 0,
+          "fallback_seller_turn_rate": 0.0,
+          "avg_candidate_actions_per_turn": 4.862068965517241,
+          "avg_distinct_replies_per_turn": 3.7586206896551726,
+          "single_candidate_turn_rate": 0.10344827586206896,
+          "avg_actionable_candidates_per_turn": 2.0,
+          "distinct_seller_utterance_fraction": 0.9310344827586207
+        }
+      }
+    }
+  }
+}

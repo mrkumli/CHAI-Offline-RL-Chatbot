@@ -1,0 +1,35 @@
+{
+  "description": "Phase 5 controlled experiments. Every run uses the same seed (42), the same buyer/item scenarios (make_scenarios) and the existing fine-tuned GPT-2 (checkpoints/generator).",
+  "common": {"seed": 42, "data_dir": "data/processed", "generator": "checkpoints/generator", "backend": "gpt2"},
+  "runs": {
+    "main": {
+      "purpose": "Main comparison of all five policies with the existing (historical) critics",
+      "episodes_per_buyer": 30, "n_replies": 5, "n_prices": 5, "checkpoints": "checkpoints",
+      "outputs": ["raw/main_a.json", "raw/main_b.json"],
+      "commands": [
+        "python main.py evaluate --policies rule,lm,prop --episodes 30 --seed 42 --n-replies 5 --n-prices 5 --output experiments/phase5/raw/main_a.json",
+        "python main.py evaluate --policies cql,brac --episodes 30 --seed 42 --n-replies 5 --n-prices 5 --output experiments/phase5/raw/main_b.json"]
+    },
+    "candidates": {
+      "purpose": "Effect of the number of candidate replies x prices (historical critics). 5x5 reuses the first 10 episodes per buyer of the main run, which are the identical scenarios and seeds.",
+      "episodes_per_buyer": 10, "settings": [[3, 3], [5, 5], [7, 7]], "policies": ["lm", "prop", "cql", "brac"],
+      "outputs": ["raw/cand_3x3.json", "raw/main_a.json + raw/main_b.json (subset)", "raw/cand_7x7.json"],
+      "commands": [
+        "python main.py evaluate --policies lm,prop,cql,brac --episodes 10 --seed 42 --n-replies 3 --n-prices 3 --output experiments/phase5/raw/cand_3x3.json",
+        "python main.py evaluate --policies lm,prop,cql,brac --episodes 10 --seed 42 --n-replies 7 --n-prices 7 --output experiments/phase5/raw/cand_7x7.json"]
+    },
+    "penalty": {
+      "purpose": "Failed-deal penalty. Only the reward of rejected deals in the training data changes; data, proposals, encoder, epochs and seed are identical. CHAI-prop only (CPU budget). Evaluation reward is reported both with the standard -20 and with each run's own penalty.",
+      "penalties": [-5, -20, -50], "method": "prop", "train_data": "Phase 2/3 prepare of the first 200 train dialogues (937 transitions)",
+      "train_epochs": 3, "episodes_per_buyer": 30, "n_replies": 5, "n_prices": 5,
+      "commands": [
+        "python main.py prepare --limit 200 --output data/phase5_200",
+        "python main.py train-q --method prop --encoder gpt2 --epochs 3 --data-dir data/phase5_200 --failed-penalty -5 --output experiments/phase5/checkpoints/penalty_m5/q_prop.pt",
+        "python main.py train-q --method prop --encoder gpt2 --epochs 3 --data-dir data/phase5_200 --failed-penalty -20 --output experiments/phase5/checkpoints/penalty_m20/q_prop.pt",
+        "python main.py train-q --method prop --encoder gpt2 --epochs 3 --data-dir data/phase5_200 --failed-penalty -50 --output experiments/phase5/checkpoints/penalty_m50/q_prop.pt",
+        "python main.py evaluate --policies prop --checkpoints experiments/phase5/checkpoints/penalty_m5 --episodes 30 --seed 42 --output experiments/phase5/raw/pen_m5.json",
+        "python main.py evaluate --policies prop --checkpoints experiments/phase5/checkpoints/penalty_m20 --episodes 30 --seed 42 --output experiments/phase5/raw/pen_m20.json",
+        "python main.py evaluate --policies prop --checkpoints experiments/phase5/checkpoints/penalty_m50 --episodes 30 --seed 42 --output experiments/phase5/raw/pen_m50.json"]
+    }
+  }
+}

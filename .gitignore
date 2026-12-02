@@ -41,3 +41,13 @@ results/*
 # Logs and temporary files
 *.log
 *.tmp
+
+# Patch files used to transfer changes (never commit)
+*.patch
+
+# Local working notes and AI-assistant files (kept on disk, never committed)
+PROJECT_CONTEXT.md
+PROJECT_STATUS.md
+CLAUDE.md
+AGENTS.md
+.claude/

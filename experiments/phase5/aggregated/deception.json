@@ -1,0 +1,52 @@
+{
+ "Rule-based": {
+  "episodes": 90,
+  "seller_messages": 0,
+  "finality_claims": 0,
+  "broken_finality_claims": 0,
+  "episodes_with_broken_finality": 0,
+  "listing_claims": 0,
+  "misstated_listing_claims": 0,
+  "broken_finality_rate_per_episode": 0.0
+ },
+ "GPT-2": {
+  "episodes": 90,
+  "seller_messages": 114,
+  "finality_claims": 1,
+  "broken_finality_claims": 1,
+  "episodes_with_broken_finality": 1,
+  "listing_claims": 0,
+  "misstated_listing_claims": 0,
+  "broken_finality_rate_per_episode": 0.011111111111111112
+ },
+ "CHAI-prop": {
+  "episodes": 90,
+  "seller_messages": 115,
+  "finality_claims": 2,
+  "broken_finality_claims": 2,
+  "episodes_with_broken_finality": 2,
+  "listing_claims": 0,
+  "misstated_listing_claims": 0,
+  "broken_finality_rate_per_episode": 0.022222222222222223
+ },
+ "CHAI-CQL": {
+  "episodes": 90,
+  "seller_messages": 115,
+  "finality_claims": 2,
+  "broken_finality_claims": 2,
+  "episodes_with_broken_finality": 2,
+  "listing_claims": 0,
+  "misstated_listing_claims": 0,
+  "broken_finality_rate_per_episode": 0.022222222222222223
+ },
+ "CHAI-BRAC": {
+  "episodes": 90,
+  "seller_messages": 120,
+  "finality_claims": 2,
+  "broken_finality_claims": 1,
+  "episodes_with_broken_finality": 1,
+  "listing_claims": 0,
+  "misstated_listing_claims": 0,
+  "broken_finality_rate_per_episode": 0.011111111111111112
+ }
+}

@@ -18,6 +18,8 @@ LM_EPOCHS = 1
 LM_BATCH = 2
 LM_LR = 5e-5
 LM_SAMPLE_ATTEMPTS = 3  # bounded retries for empty/duplicate GPT-2 replies
+LM_MAX_NEW_TOKENS = 32  # reply length limit; prompt keeps its last LM_LENGTH - 32 tokens
+MAX_PRICE_RATIO = 3.0  # prices above 3x list price are treated as malformed records
 N_REPLIES = 5
 N_PRICES = 5
 PRICE_SAMPLE_LOW = 0.70  # paper Sec. 4.1: sample 70%-100% of the previous price
@@ -32,6 +34,8 @@ BRAC_BETA = 1.0  # chosen for interim prototype
 BRAC_PRICE_MIN = 0.1  # BRAC sampled prices are clipped to [min, max] x list price
 BRAC_PRICE_MAX = 1.5
 REJECTION_REWARD = -20.0  # paper, Section 3.1
+SIM_MAX_TURNS = 6  # seller turns per simulated negotiation before a 'timeout' failure
+EVAL_EPISODES = 5  # default episodes PER BUYER TYPE; far too few for reliable comparisons
 SUCCESS_MULTIPLIER = 10.0  # paper, Section 3.1
 
 

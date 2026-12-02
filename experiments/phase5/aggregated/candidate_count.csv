@@ -1,0 +1,13 @@
+setting,policy,episodes,errors,success,success_ci_low,success_ci_high,revenue,price_on_success,reward,reward_se,turns,avg_candidates_per_turn,avg_distinct_replies_per_turn,seller_accepted,buyer_accepted,seller_rejected,buyer_rejected,timeout,gpt2_duplicate_rate,gpt2_empty_rate,gpt2_unique_reply_rate,rate_source
+3x3,GPT-2,30,0,1.0,0.8865,1.0,0.7244,0.7244,7.2441,0.2063,2.1333,2.375,2.1875,25,5,0,0,0,0.5639,0.0,0.7292,same 10 episodes per buyer
+3x3,CHAI-prop,30,0,0.9,0.7438,0.9654,0.6564,0.7293,4.5638,1.5314,2.3,2.4783,2.3043,23,4,2,0,1,0.5391,0.0,0.7681,same 10 episodes per buyer
+3x3,CHAI-CQL,30,0,0.9,0.7438,0.9654,0.6564,0.7293,4.5638,1.5314,2.3,2.4783,2.3043,23,4,2,0,1,0.5391,0.0,0.7681,same 10 episodes per buyer
+3x3,CHAI-BRAC,30,0,0.9667,0.8333,0.9941,0.6997,0.7238,6.3299,0.9346,2.3333,2.3143,2.0857,25,4,1,0,0,0.5922,0.0,0.6952,same 10 episodes per buyer
+5x5,GPT-2,30,0,1.0,0.8865,1.0,0.691,0.691,6.9102,0.2447,2.2667,4.1029,3.2794,19,11,0,0,0,0.6427,0.0,0.6552,rates from all 30 episodes per buyer of the main run
+5x5,CHAI-prop,30,0,0.9667,0.8333,0.9941,0.6763,0.6996,6.096,0.9235,2.5,4.4,3.3333,18,11,1,0,0,0.6429,0.0,0.6595,rates from all 30 episodes per buyer of the main run
+5x5,CHAI-CQL,30,0,0.9667,0.8333,0.9941,0.6681,0.6912,6.0148,0.9197,2.5,4.4,3.3333,17,12,1,0,0,0.6434,0.0,0.6585,rates from all 30 episodes per buyer of the main run
+5x5,CHAI-BRAC,30,0,0.9667,0.8333,0.9941,0.6383,0.6603,5.7162,0.9361,2.7333,4.4756,3.4512,17,12,0,0,1,0.6275,0.0,0.6809,rates from all 30 episodes per buyer of the main run
+7x7,GPT-2,30,0,1.0,0.8865,1.0,0.6707,0.6707,6.7073,0.2159,2.3,6.6812,4.5072,7,23,0,0,0,0.6586,0.0,0.6439,same 10 episodes per buyer
+7x7,CHAI-prop,30,0,1.0,0.8865,1.0,0.705,0.705,7.05,0.2355,2.2,6.1364,4.4091,19,11,0,0,0,0.6701,0.0,0.6299,same 10 episodes per buyer
+7x7,CHAI-CQL,30,0,1.0,0.8865,1.0,0.6985,0.6985,6.9853,0.2306,2.2333,6.194,4.403,18,12,0,0,0,0.6719,0.0,0.629,same 10 episodes per buyer
+7x7,CHAI-BRAC,30,0,0.9,0.7438,0.9654,0.6403,0.7114,4.403,1.5243,2.7667,5.9036,4.5301,18,9,1,0,2,0.664,0.0,0.6472,same 10 episodes per buyer
