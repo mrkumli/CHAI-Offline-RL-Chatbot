@@ -66,6 +66,7 @@ evaluation/deception.py narrowly defined "broken final-price claim" detector
 experiments/phase5/     controlled experiments: config, raw results, aggregated tables, charts
 experiments/price_range/  pilot comparing the paper price range with the wide range
 results/                saved evaluation outputs
+dashboard/              React results dashboard and chatbot replay (static page + data)
 tests/                  pytest suite (runs without GPT-2 weights)
 docs/                   final project report (PDF)
 ```
@@ -146,6 +147,27 @@ python main.py demo --backend template --data-dir data/fixture_processed --polic
 ```
 
 `smoke` writes only to `data/fixture_processed`, `checkpoints/fixture/` and `results/fixture_smoke.json`.
+
+## 6. Results dashboard
+
+`dashboard/` is a single-page React app (React loads from a CDN, so no npm install is needed, but it needs internet access). It has four tabs:
+- **Results:** the main comparison, paired differences against GPT-2 and revenue by buyer type;
+- **Chatbot demo:** a step-by-step replay of a negotiation, showing each turn's GPT-2 candidates, their Q-values and choice probabilities;
+- **Episodes:** all 450 main-run episodes, with the five sellers side by side on the same scenario;
+- **Experiments:** candidate count, failed-deal penalty, price-range pilot and deception check.
+
+```bash
+python -m http.server 8765 --directory dashboard     # then open http://localhost:8765
+```
+
+It must be served over HTTP; opening `index.html` directly cannot load its data. The data in `dashboard/data/` comes only from saved results:
+
+```bash
+python dashboard/build_data.py               # summary.json + episodes.json from experiments/phase5 and experiments/price_range
+python dashboard/trace_demo.py --overwrite   # traces.json: re-records the chatbot replays (needs checkpoints, a few minutes)
+```
+
+The saved transcripts do not keep Q-values, so `trace_demo.py` replays six main-run scenarios with the same seeds and records each decision. `build_data.py` checks that every replay matches the saved episode exactly. The demo is a replay of recorded runs, not a live model.
 
 ## Checkpoint and result locations
 
