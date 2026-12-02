@@ -125,3 +125,7 @@ Diagnosed on the real fine-tuned GPT-2 and the existing `checkpoints/q_*.pt`:
 **Reward:** 10 × sale price / list price on a deal, −20 for any failed episode (paper Sec. 3.1), given once at the end.
 
 **Evaluation:** `python main.py evaluate --episodes 30 --seed 42 --output results/my_eval.json` runs all five policies on identical (buyer, item, seed) scenarios and writes a JSON summary (success with a 95% Wilson interval, normalized revenue, reward ± standard error, turns, outcome counts, fallback rate, candidate diversity, per-buyer breakdown) and a CSV with one row per episode. Episodes that raise an error are recorded as `error` and counted, never skipped. With fewer than 30 episodes per buyer the results are indicative only.
+
+## Phase 5 experiments (November 2026)
+
+`experiments/phase5/` holds the controlled experiments: `config.json` (exact commands and settings), `raw/` (per-episode CSV, JSON summaries, transcripts), `aggregated/` (tables), `charts/` and `RESULTS.md` (analysis). Rebuild all tables and charts with `python experiments/phase5/analyze.py`. `train-q --failed-penalty X` changes only the reward of rejected deals for the penalty experiment; `evaluation/deception.py` measures narrowly defined broken "final price" claims and misstated listing prices.

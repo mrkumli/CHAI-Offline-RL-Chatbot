@@ -86,12 +86,19 @@ def simulate(seller, style, title='Used wooden desk', list_price=100., max_turns
     fallback_seller_turns = 0
     proposals = 0  # seller price proposals seen by the buyer (its patience counter)
     candidate_counts, distinct_replies, actionable_counts = [], [], []
+    sampling_stats = []  # GPT-2 sampler stats per seller turn (requested/unique/duplicates...)
+    seller_actions = []
     for turn in range(1, max_turns + 1):
         state = {'title': title, 'description': description,
                  'list_price': float(list_price), 'history': list(history),
                  'last_price': buyer.bid, 'last_type': history[-1]['kind']}
         action, scored = seller.decide(state, n_replies=n_replies, n_prices=n_prices,
                                        show=bool(verbose and show_q and turn == 1))
+        generator = getattr(seller, 'generator', None)
+        stats = getattr(generator, 'last_sampling_stats', None)
+        if scored and stats:
+            sampling_stats.append(dict(stats))
+        seller_actions.append({k: action.get(k) for k in ('kind', 'text', 'price', 'source')})
         if scored:  # GPT-2 based sellers: how many distinct options were there?
             candidate_counts.append(len(scored))
             distinct_replies.append(len({(a['kind'], a['text']) for a, _ in scored}))
@@ -138,4 +145,5 @@ def simulate(seller, style, title='Used wooden desk', list_price=100., max_turns
             'turns': seller_turns, 'transcript': transcript,
             'style': style, 'fallback_seller_turns': fallback_seller_turns,
             'candidate_counts': candidate_counts, 'distinct_replies': distinct_replies,
-            'actionable_counts': actionable_counts}
+            'actionable_counts': actionable_counts, 'sampling_stats': sampling_stats,
+            'seller_actions': seller_actions}

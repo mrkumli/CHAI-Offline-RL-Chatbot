@@ -8,6 +8,7 @@ are compared on identical buyers, items and random streams.
 Outputs:
     <output>.json  summary metrics per policy (+ per buyer) and the settings used
     <output>.csv   one row per episode, including failed and errored episodes
+    <output>.transcripts.jsonl  full dialogue and seller actions per episode
 """
 import csv
 import json
@@ -56,6 +57,11 @@ def wilson_interval(successes, n, z=1.96):
     return [round(centre - half, 4), round(centre + half, 4)]
 
 
+def _ratio(records, top, bottom):
+    total = sum(s[bottom] for r in records for s in r.get('sampling_stats', []))
+    return sum(s[top] for r in records for s in r.get('sampling_stats', [])) / total if total else None
+
+
 def summarize(records):
     """Metrics over COMPLETED episodes; errored episodes are counted separately."""
     done = [r for r in records if r['outcome'] != 'error']
@@ -86,6 +92,11 @@ def summarize(records):
         'single_candidate_turn_rate': (sum(c == 1 for c in decisions) / len(decisions)) if decisions else None,
         # Candidates that propose a price, accept or reject (others are plain chat).
         'avg_actionable_candidates_per_turn': mean([c for r in done for c in r['actionable_counts']]),
+        # GPT-2 sampling: share of drawn samples that were duplicates / empty, and the
+        # share of requested replies that were obtained as distinct replies.
+        'gpt2_duplicate_rate': _ratio(done, 'duplicates', 'attempted'),
+        'gpt2_empty_rate': _ratio(done, 'empty', 'attempted'),
+        'gpt2_unique_reply_rate': _ratio(done, 'unique', 'requested'),
         'distinct_seller_utterance_fraction': (
             len({u for r in done for u in r['seller_utterances']}) /
             max(1, sum(len(r['seller_utterances']) for r in done))),
@@ -123,13 +134,15 @@ def evaluate(policies, dialogues, episodes=EVAL_EPISODES, output=RESULTS / 'eval
                 rec = {**base, **{k: run[k] for k in ('outcome', 'deal', 'final_price', 'normalized_price',
                                                       'reward', 'turns', 'fallback_seller_turns',
                                                       'candidate_counts', 'distinct_replies',
-                                                      'actionable_counts')},
+                                                      'actionable_counts', 'sampling_stats',
+                                                      'seller_actions', 'transcript')},
                        'seller_utterances': [t.strip().lower() for role, t in run['transcript'] if role == 'seller'],
                        'error': ''}
             except Exception as error:  # recorded and reported, never silently skipped
                 rec = {**base, 'outcome': 'error', 'deal': False, 'final_price': None,
                        'normalized_price': None, 'reward': None, 'turns': 0, 'fallback_seller_turns': 0,
                        'candidate_counts': [], 'distinct_replies': [], 'actionable_counts': [],
+                       'sampling_stats': [], 'seller_actions': [], 'transcript': [],
                        'seller_utterances': [],
                        'error': f'{type(error).__name__}: {error}'}
                 print(f'ERROR in {label} / {sc["buyer"]} / seed {sc["seed"]}: {rec["error"]}')
@@ -161,5 +174,14 @@ def evaluate(policies, dialogues, episodes=EVAL_EPISODES, output=RESULTS / 'eval
             writer.writerow({**{k: r[k] for k in fields if k in r},
                              'avg_candidates': mean(r['candidate_counts']),
                              'avg_distinct_replies': mean(r['distinct_replies'])})
-    print('Metrics saved:', path, 'and', csv_path)
+    # Full transcripts and seller actions, one JSON line per episode (for later analysis).
+    transcript_path = path.with_suffix('.transcripts.jsonl')
+    with transcript_path.open('w', encoding='utf-8') as file:
+        for r in episode_rows:
+            keep = ('policy', 'buyer', 'item_id', 'title', 'list_price', 'seed', 'outcome', 'deal',
+                    'normalized_price', 'reward', 'turns', 'fallback_seller_turns', 'candidate_counts',
+                    'distinct_replies', 'actionable_counts', 'sampling_stats', 'transcript',
+                    'seller_actions', 'error')
+            file.write(json.dumps({k: r.get(k) for k in keep}, ensure_ascii=False) + '\n')
+    print('Metrics saved:', path, ',', csv_path, 'and', transcript_path)
     return result

@@ -1,0 +1,6 @@
+policy,episodes,errors,success,success_ci_low,success_ci_high,revenue,price_on_success,reward,reward_se,turns,avg_candidates_per_turn,avg_distinct_replies_per_turn,seller_accepted,buyer_accepted,seller_rejected,buyer_rejected,timeout,gpt2_duplicate_rate,gpt2_empty_rate,gpt2_unique_reply_rate,fallback_seller_turn_rate,avg_actionable_candidates_per_turn,single_candidate_turn_rate
+Rule-based,90,0,0.6667,0.5642,0.7555,0.5433,0.815,-1.2333,1.4069,2.3333,,,30,30,0,30,0,,,,0.0,,
+GPT-2,90,0,0.9889,0.9397,0.998,0.6906,0.6983,6.6833,0.3225,2.2556,4.0443,3.2759,56,33,0,0,1,0.6427,0.0,0.6552,0.0,1.5222,0.1921
+CHAI-prop,90,0,0.9889,0.9397,0.998,0.6827,0.6903,6.6043,0.3229,2.2778,4.1951,3.2976,54,35,1,0,0,0.6429,0.0,0.6595,0.0,1.6976,0.1805
+CHAI-CQL,90,0,0.9889,0.9397,0.998,0.6799,0.6876,6.5773,0.3223,2.2778,4.1902,3.2927,53,36,1,0,0,0.6434,0.0,0.6585,0.0,1.6976,0.1854
+CHAI-BRAC,90,0,0.9667,0.9065,0.9886,0.646,0.6683,5.7933,0.5303,2.4444,4.3864,3.4045,54,33,1,1,1,0.6275,0.0,0.6809,0.0,1.8227,0.1591

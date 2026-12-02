@@ -46,6 +46,9 @@ def main():
             sub.add_argument('--encoder', choices=['hashed', 'gpt2'], default='hashed')
             sub.add_argument('--epochs', type=int, default=3)
             sub.add_argument('--max-train', type=int, default=0)
+            sub.add_argument('--failed-penalty', type=float, default=None,
+                             help='Experiment: reward for rejected deals (default: config, -20)')
+            sub.add_argument('--output', type=Path, default=None, help='Checkpoint path')
         elif name == 'demo':
             sub.add_argument('--policy', choices=['rule', 'lm', 'prop', 'cql', 'brac'], default='prop')
             sub.add_argument('--buyer', choices=['cooperative', 'stingy', 'sensitive'], default='cooperative')
@@ -72,10 +75,11 @@ def main():
                         val_file=args.data_dir/'validation_transitions.jsonl',
                         batch_size=args.batch_size, max_train=args.max_train)
     elif args.cmd == 'train-q':
-        q_save = (CHECKPOINTS/'fixture'/f'q_{args.method}.pt') if args.backend == 'template' else None
+        q_save = args.output or ((CHECKPOINTS/'fixture'/f'q_{args.method}.pt') if args.backend == 'template' else None)
         train_q(args.method, get_generator(args), encoder=args.encoder, episodes=args.epochs,
                 output=q_save, train_file=args.data_dir/'train_transitions.jsonl',
-                max_train=args.max_train, n_replies=args.n_replies, n_prices=args.n_prices)
+                max_train=args.max_train, n_replies=args.n_replies, n_prices=args.n_prices,
+                failed_penalty=args.failed_penalty)
     elif args.cmd == 'smoke':
         print('IMPORTANT: SYNTHETIC SMOKE TEST. NOT CRAIGSLISTBARGAIN RESULTS.')
         raw = make_fixture(FIXTURE_RAW)
