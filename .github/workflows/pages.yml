@@ -1,0 +1,39 @@
+# Publish the results dashboard (dashboard/index.html and dashboard/data/) to GitHub Pages.
+# Runs on every push to main that changes the dashboard, or by hand from the Actions tab.
+# Only the static page and its data are published; the Python build scripts are not.
+name: Publish dashboard
+
+on:
+  push:
+    branches: [main]
+    paths: ['dashboard/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the page and its data
+        run: |
+          mkdir site
+          cp dashboard/index.html site/
+          cp -r dashboard/data site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -55,7 +55,7 @@ class FeatureBuilder:
         self.encoder = encoder
         self.dim = 2 * encoder.dim + 10  # [s_embed, s_price, s_type(4), a_embed, a_price, a_type(4)]
         # Per-dimension embedding standardization, fitted on training states.
-        # None = use raw embeddings (how checkpoints saved before Phase 3 were trained).
+        # None = use raw embeddings (only for older checkpoints saved without a scaler).
         self.embed_mean = None
         self.embed_std = None
 

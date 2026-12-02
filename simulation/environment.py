@@ -15,8 +15,10 @@ Why two buyer turn formats: real CraigslistBargain buyers state prices in chat m
 accept 68% of the time). Formal offers on EVERY turn made GPT-2 propose only 'accept';
 messages on every turn made it chat until the time limit.
 """
+import random
 from data.preprocess import PRICE_TOKEN
 from models.generator import render
+from rl.prop import candidates
 from simulation.buyers import make_buyer
 from config import REJECTION_REWARD, SUCCESS_MULTIPLIER, N_REPLIES, N_PRICES, SIM_MAX_TURNS
 
@@ -52,18 +54,18 @@ class LMSeller:
         self.generator = generator
 
     def decide(self, state, n_replies=N_REPLIES, n_prices=N_PRICES, **_):
-        from rl.prop import candidates
-        import random
         possibilities = candidates(state, self.generator, n_replies, n_prices)
         # Return the candidate list (no scores) so evaluation can measure diversity.
         return random.choice(possibilities), [(a, None) for a in possibilities]
 
 
 def buyer_turn(text, price):
+    """A buyer chat message that states a price (used to bargain)."""
     return {'role': 'buyer', 'kind': 'message', 'text': text, 'price': price}
 
 
 def buyer_final_offer(price):
+    """A formal buyer 'offer' event (used when the seller only chats)."""
     return {'role': 'buyer', 'kind': 'offer', 'text': 'offer', 'price': price}
 
 
@@ -73,12 +75,14 @@ def can_move_deal(action):
 
 
 def say(text, price, list_price):
+    """Fill the [PRICE] placeholder with a dollar amount for the printed transcript."""
     return text.replace(PRICE_TOKEN, f'${price * list_price:.2f}')
 
 
 def simulate(seller, style, title='Used wooden desk', list_price=100., max_turns=SIM_MAX_TURNS,
              reservation=None, verbose=False, show_q=False,
              n_replies=N_REPLIES, n_prices=N_PRICES, description=DEFAULT_DESCRIPTION):
+    """Play one negotiation between a seller policy and a scripted buyer; return its outcome and logs."""
     buyer = make_buyer(style, reservation)
     history = [buyer_turn(BUYER_OPENING, buyer.bid)]
     transcript = [('buyer', say(BUYER_OPENING, buyer.bid, list_price))]
