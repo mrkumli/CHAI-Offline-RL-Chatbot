@@ -173,7 +173,7 @@ class QAgent:
             # Paper softmax selection rather than unconditional argmax.
             selected = int(torch.multinomial(torch.softmax(values, 0), 1).item())
         if show:
-            print(f'Unique candidate actions: {len(opts)} (requested up to {n_replies} replies x {n_prices} prices).')
+            print(f'\n[seller turn] Unique candidate actions: {len(opts)} (requested up to {n_replies} replies x {n_prices} prices).')
             distinct_q = len({round(float(q), 6) for q in values})
             if distinct_q == 1:
                 print('NOTE: All Q-values are equal at 6 decimals. If only one action exists, this is expected; '

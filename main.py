@@ -12,6 +12,26 @@ from simulation.environment import RuleSeller, LMSeller, simulate
 from evaluation.evaluate import evaluate
 
 
+def print_dataset_example(d, turns=6):
+    """Show the real CraigslistBargain dialogue the demo negotiates over."""
+    print('=== 1. Real CraigslistBargain example (test split, prices masked as [PRICE]) ===')
+    print(f"Item: {d['title']} | category: {d.get('category', '')} | list price: ${d['list_price']:.2f}")
+    print(f"Description: {d.get('description', '')[:160]}")
+    for event in d['events'][:turns]:
+        price = f"  (price = {event['price']:.2f} x list)" if event.get('price') is not None else ''
+        print(f"  {event['role']:>6} [{event['kind']}]: {event['text'][:90]}{price}")
+    if len(d['events']) > turns:
+        print(f'  ... {len(d["events"]) - turns} more events in the original dialogue')
+
+
+def print_buyer(style):
+    from simulation.buyers import BUYER_STYLES
+    p = BUYER_STYLES[style]
+    print(f'\n=== 2. Simulated buyer: {style} ===')
+    print(f"Opens at {p['first_bid']:.2f} x list, budget {p['reservation']:.2f}, raises {p['step']:.3f} per round, "
+          f"walks away above {p['walk_away'] * p['reservation']:.2f}, patience {p['patience']} proposals")
+
+
 def get_generator(args):
     return TemplateGenerator() if args.backend == 'template' else GPT2Generator(args.generator)
 
@@ -31,6 +51,8 @@ def main():
     lm.add_argument('--batch-size', type=int, default=2)
     lm.add_argument('--max-train', type=int, default=0)
     lm.add_argument('--data-dir', type=Path, default=DATA)
+    lm.add_argument('--output', type=Path, default=CHECKPOINTS/'generator',
+                    help='Where to save the fine-tuned model (default overwrites checkpoints/generator!)')
     for name in ('train-q', 'demo', 'evaluate'):
         sub = subs.add_parser(name)
         sub.add_argument('--backend', choices=['gpt2', 'template'], default='gpt2')
@@ -52,6 +74,7 @@ def main():
         elif name == 'demo':
             sub.add_argument('--policy', choices=['rule', 'lm', 'prop', 'cql', 'brac'], default='prop')
             sub.add_argument('--buyer', choices=['cooperative', 'stingy', 'sensitive'], default='cooperative')
+            sub.add_argument('--item', type=int, default=0, help='Index of the test dialogue to negotiate over')
         else:
             sub.add_argument('--policies', default='rule,lm,prop,cql,brac')
             sub.add_argument('--episodes', type=int, default=EVAL_EPISODES, help='Episodes PER BUYER type')
@@ -70,7 +93,7 @@ def main():
         print('Example:', read_jsonl(output_dir/'train_transitions.jsonl')[0])
         print('SOURCE:', 'SYNTHETIC TEST FIXTURE' if args.fixture else 'ORIGINAL CRAIGSLISTBARGAIN')
     elif args.cmd == 'train-lm':
-        train_generator(name=args.model, epochs=args.epochs,
+        train_generator(name=args.model, epochs=args.epochs, output=args.output,
                         train_file=args.data_dir/'train_transitions.jsonl',
                         val_file=args.data_dir/'validation_transitions.jsonl',
                         batch_size=args.batch_size, max_train=args.max_train)
@@ -105,15 +128,25 @@ def main():
             else:
                 seller = QAgent(ckpt_dir/f'q_{args.policy}.pt', gen)
             rows = read_jsonl(args.data_dir/'test_dialogues.jsonl')
-            d = rows[0]
-            print('Scenario:', d['title'], '| list price:', d['list_price'], '| seed:', args.seed)
+            d = rows[args.item % len(rows)]
+            print_dataset_example(d)
+            print_buyer(args.buyer)
+            print(f'\n=== 3. Live negotiation: policy={args.policy}, buyer={args.buyer}, seed={args.seed}, '
+                  f'{args.n_replies} replies x {args.n_prices} prices ===')
             if args.backend == 'template':
                 print('WARNING: template backend is NOT fine-tuned GPT-2.')
             seed_everything(args.seed)
-            simulate(seller, args.buyer, title=d['title'], list_price=d['list_price'],
-                     description=d.get('description') or 'Used item in good condition.',
-                     verbose=True, show_q=True,
-                     n_replies=args.n_replies, n_prices=args.n_prices)
+            run = simulate(seller, args.buyer, title=d['title'], list_price=d['list_price'],
+                           description=d.get('description') or 'Used item in good condition.',
+                           verbose=True, show_q=True,
+                           n_replies=args.n_replies, n_prices=args.n_prices)
+            print('\n=== 4. Result ===')
+            if run['deal']:
+                print(f"Deal at ${run['final_price']:.2f} = {run['normalized_price']:.1%} of the "
+                      f"${d['list_price']:.2f} list price; seller reward {run['reward']:+.2f}")
+            else:
+                print(f"No deal ({run['outcome']}); seller reward {run['reward']:+.2f}")
+            print(f"Fallback (non-GPT-2) seller turns: {run['fallback_seller_turns']} of {run['turns']}")
         else:
             selection = [p.strip() for p in args.policies.split(',') if p.strip()]
             policies = {}

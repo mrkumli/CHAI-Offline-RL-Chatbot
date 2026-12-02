@@ -93,7 +93,7 @@ def simulate(seller, style, title='Used wooden desk', list_price=100., max_turns
                  'list_price': float(list_price), 'history': list(history),
                  'last_price': buyer.bid, 'last_type': history[-1]['kind']}
         action, scored = seller.decide(state, n_replies=n_replies, n_prices=n_prices,
-                                       show=bool(verbose and show_q and turn == 1))
+                                       show=bool(verbose and show_q))  # demo: candidates every turn
         generator = getattr(seller, 'generator', None)
         stats = getattr(generator, 'last_sampling_stats', None)
         if scored and stats:
