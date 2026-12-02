@@ -156,6 +156,8 @@ python main.py demo --backend template --data-dir data/fixture_processed --polic
 - **Episodes:** all 450 main-run episodes, with the five sellers side by side on the same scenario;
 - **Experiments:** candidate count, failed-deal penalty, price-range pilot and deception check.
 
+Live version: **https://mrkumli.github.io/CHAI-Offline-RL-Chatbot/** (published from `main` by `.github/workflows/pages.yml` whenever `dashboard/` changes). To run it locally instead:
+
 ```bash
 python -m http.server 8765 --directory dashboard     # then open http://localhost:8765
 ```
