@@ -159,6 +159,7 @@ def from_hf(row):
 
 
 def get_dataset(filename: Path):
+    """Load one raw split; accepts both the original Cocoa format and Hugging Face rows."""
     raw = json.loads(filename.read_text(encoding='utf-8'))
     if not isinstance(raw, list):
         raise ValueError(f'Expected a JSON array in {filename}')
@@ -172,6 +173,7 @@ def has_malformed_price(dialogue, max_ratio=MAX_PRICE_RATIO):
 
 
 def transitions_for_dialogue(dialogue, dialogue_id):
+    """One (state, action, reward, next_state, done) transition per seller turn of a dialogue."""
     events = dialogue['events']
     history = []
     last_price = 1.0
@@ -218,17 +220,17 @@ def transitions_for_dialogue(dialogue, dialogue_id):
                        'action': action,
                        'reward': float(reward), 'next_state': next_state, 'done': done,
                        'outcome': final['kind'] if final else 'unknown'})
-        # Stop adding actions at explicit terminal; later events may be metadata cleanup.
         history.append(event)
         if event['price'] is not None:
             last_price = event['price']
         last_type = event['kind']
         if final:
-            break
+            break  # stop at the deal/no-deal event; anything after it is not negotiation
     return result
 
 
 def prepare(sources, output=DATA, limit=None):
+    """Process each split separately and write <split>_dialogues.jsonl and <split>_transitions.jsonl."""
     output.mkdir(parents=True, exist_ok=True)
     for split in ('train', 'validation', 'test'):
         path = sources[split]

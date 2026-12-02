@@ -1,4 +1,7 @@
-"""Small, explicit defaults for reproducible interim experiments."""
+"""Project-wide settings: file paths, model sizes, training and evaluation defaults.
+
+Every other module imports its constants from here, so one change applies everywhere.
+"""
 from pathlib import Path
 import random
 import numpy as np
@@ -31,10 +34,10 @@ PRICE_RANGE = 'paper'
 FEATURE_DIM = 128  # hashed fallback; GPT-2 encoder uses model hidden size
 Q_HIDDEN = 256  # paper hidden size
 Q_LR = 3e-4  # paper A.2
-GAMMA = 0.99  # chosen for interim prototype
+GAMMA = 0.99  # our choice (discount factor)
 TARGET_TAU = 0.05  # paper A.2
-CQL_ALPHA = 1.0  # chosen for interim prototype
-BRAC_BETA = 1.0  # chosen for interim prototype
+CQL_ALPHA = 1.0  # our choice (weight of the CQL penalty)
+BRAC_BETA = 1.0  # our choice (weight of the KL penalty)
 BRAC_PRICE_MIN = 0.1  # BRAC sampled prices are clipped to [min, max] x list price
 BRAC_PRICE_MAX = 1.5
 REJECTION_REWARD = -20.0  # paper, Section 3.1
@@ -44,6 +47,7 @@ SUCCESS_MULTIPLIER = 10.0  # paper, Section 3.1
 
 
 def seed_everything(seed: int = SEED):
+    """Seed Python, NumPy and PyTorch so runs are repeatable."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -52,4 +56,5 @@ def seed_everything(seed: int = SEED):
 
 
 def device():
+    """Use the GPU when one is available, otherwise the CPU."""
     return 'cuda' if torch.cuda.is_available() else 'cpu'

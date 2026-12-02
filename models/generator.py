@@ -8,6 +8,7 @@ from data.preprocess import PRICE_TOKEN
 
 
 def history_to_prompt(state):
+    """Turn a dialogue state into the text prompt GPT-2 continues (ends with 'Seller:')."""
     title = str(state.get('title', ''))[:120]
     desc = str(state.get('description', ''))[:220]
     lines = [f'Item: {title}', f'Description: {desc}']
@@ -32,6 +33,7 @@ CONTROL_RUN_ON = re.compile(r'^(accept|reject|offer)(ed|s|ing)?\b')
 
 
 def response_type(text):
+    """Classify a GPT-2 reply as 'accept', 'reject', 'offer' or an ordinary 'message'."""
     head = text.strip().lower().strip(' .!')
     # Entire single-word commands only. Avoid "I accept..." being mistaken for a control action.
     if head == 'accept':
@@ -50,6 +52,7 @@ def response_type(text):
 
 
 def render(action, list_price):
+    """Turn a seller action into the sentence shown in the transcript."""
     price = float(action.get('price') or 1) * list_price
     kind = action['kind']
     if kind == 'offer':
@@ -62,6 +65,8 @@ def render(action, list_price):
 
 
 class GPT2Generator:
+    """Loads the fine-tuned GPT-2 checkpoint and samples candidate seller replies."""
+
     def __init__(self, checkpoint, device=None):
         try:
             import torch
@@ -108,6 +113,7 @@ class GPT2Generator:
         empty_count = 0
         duplicate_count = 0
         attempted = 0
+        eos = self.tokenizer.eos_token
         for attempt in range(LM_SAMPLE_ATTEMPTS):
             missing = n - len(unique)
             if missing == 0:
@@ -127,7 +133,6 @@ class GPT2Generator:
             for out in outputs:
                 text = self.tokenizer.decode(out[prefix_len:], skip_special_tokens=False)
                 # Keep the custom [PRICE] token (skip_special_tokens=True would erase it).
-                eos = self.tokenizer.eos_token
                 if eos:
                     text = text.split(eos, 1)[0]
                 reply = text.strip()

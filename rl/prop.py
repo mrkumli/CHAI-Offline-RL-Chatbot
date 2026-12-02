@@ -7,6 +7,7 @@ from data.preprocess import PRICE_TOKEN
 
 
 def price_proposals(previous_price, count=N_PRICES, sampler=None):
+    """Candidate prices: from `sampler` if given (BRAC actor), otherwise 70-100% of the previous price."""
     if sampler is not None:
         return [float(sampler()) for _ in range(count)]
     # Paper Sec. 4.1: uniform in 70%-100% of previous offer.

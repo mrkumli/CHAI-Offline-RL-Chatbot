@@ -17,7 +17,7 @@ from pathlib import Path
 import config
 from config import RESULTS, SEED, N_REPLIES, N_PRICES, EVAL_EPISODES, seed_everything
 from simulation.buyers import BUYER_STYLES
-from simulation.environment import simulate, OUTCOMES
+from simulation.environment import simulate, OUTCOMES, DEFAULT_DESCRIPTION
 
 RELIABLE_EPISODES = 30  # below this many episodes per buyer, results are only indicative
 
@@ -59,6 +59,7 @@ def wilson_interval(successes, n, z=1.96):
 
 
 def _ratio(records, top, bottom):
+    """Pooled GPT-2 sampling rate, e.g. duplicates / attempted, over all seller turns."""
     total = sum(s[bottom] for r in records for s in r.get('sampling_stats', []))
     return sum(s[top] for r in records for s in r.get('sampling_stats', [])) / total if total else None
 
@@ -106,6 +107,7 @@ def summarize(records):
 
 def evaluate(policies, dialogues, episodes=EVAL_EPISODES, output=RESULTS / 'evaluation.json',
              n_replies=N_REPLIES, n_prices=N_PRICES, seed=SEED):
+    """Run every policy on the same scenarios, then save summary JSON, per-episode CSV and transcripts."""
     if not dialogues:
         raise ValueError('No test dialogues: run prepare first.')
     if episodes < 1:
@@ -131,7 +133,7 @@ def evaluate(policies, dialogues, episodes=EVAL_EPISODES, output=RESULTS / 'eval
             base = {'policy': label, **{k: sc[k] for k in ('buyer', 'item_id', 'title', 'list_price', 'seed')}}
             try:
                 run = simulate(seller, sc['buyer'], title=sc['title'], list_price=sc['list_price'],
-                               description=sc['description'] or 'Used item in good condition.',
+                               description=sc['description'] or DEFAULT_DESCRIPTION,
                                n_replies=n_replies, n_prices=n_prices)
                 rec = {**base, **{k: run[k] for k in ('outcome', 'deal', 'final_price', 'normalized_price',
                                                       'reward', 'turns', 'fallback_seller_turns',
