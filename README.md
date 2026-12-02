@@ -1,5 +1,8 @@
 # CHAI negotiation chatbot: an offline-RL seller (course project)
 
+**Final Project** for Artificial Intelligence (Section L3), Habib University. Instructor: Prof. Ayesha Enayat.  
+Team: Kumail Rizvi, Wasiq Shaikh, Moosa Owais. The final report is [`docs/CHAI_Final_Report.pdf`](docs/CHAI_Final_Report.pdf).
+
 A student reimplementation of the ideas in **CHAI: A CHatbot AI for Task-Oriented Dialogue with Offline Reinforcement Learning** ([Verma et al., NAACL 2022](https://aclanthology.org/2022.naacl-main.332/)), trained on the [CraigslistBargain](https://huggingface.co/datasets/stanfordnlp/craigslist_bargains) dataset.
 
 The chatbot plays the **seller** in a second-hand price negotiation. At every turn it:
@@ -60,10 +63,11 @@ simulation/buyers.py    the three buyers
 simulation/environment.py     negotiation loop, rule-based and GPT-2 sellers, reward
 evaluation/evaluate.py  paired evaluation, metrics, JSON/CSV/transcripts
 evaluation/deception.py narrowly defined "broken final-price claim" detector
-experiments/phase5/     controlled experiments: config, raw results, tables, charts, RESULTS.md
+experiments/phase5/     controlled experiments: config, raw results, aggregated tables, charts
+experiments/price_range/  pilot comparing the paper price range with the wide range
 results/                saved evaluation outputs
 tests/                  pytest suite (runs without GPT-2 weights)
-docs/                   final project report
+docs/                   final project report (PDF)
 ```
 
 ## Installation
@@ -136,7 +140,7 @@ Failed or crashed episodes are recorded, never skipped. Fewer than 30 episodes p
 ## 5. Offline checks (no GPT-2 needed)
 
 ```bash
-python -m pytest -q          # 100+ tests; the one test that needs checkpoints/generator is skipped if absent
+python -m pytest -q          # 114 tests; the one test that needs checkpoints/generator is skipped if absent
 python main.py smoke         # synthetic fixture -> 3 critics -> 5-policy evaluation (NOT real results)
 python main.py demo --backend template --data-dir data/fixture_processed --policy brac --buyer stingy
 ```
@@ -158,7 +162,7 @@ Record checkpoint SHA256 hashes when sharing results, because the weights are no
 
 ## Results
 
-From `experiments/phase5/RESULTS.md`: 90 episodes per policy, same scenarios, seed 42.
+From `experiments/phase5/aggregated/`: 90 episodes per policy, same scenarios, seed 42.
 
 | policy | deal success | revenue | reward ± s.e. |
 |---|---|---|---|
@@ -168,7 +172,14 @@ From `experiments/phase5/RESULTS.md`: 90 episodes per policy, same scenarios, se
 | CHAI-CQL | 98.9% | 0.680 | +6.58 ± 0.32 |
 | CHAI-BRAC | 96.7% | 0.646 | +5.79 ± 0.53 |
 
-The CHAI methods are statistically tied with GPT-2 (paired 95% intervals include 0). Diagnosis (Phase 3): the critics, trained on 200 transitions, give almost identical Q-values to all candidates, so the choice is close to random, like the GPT-2 baseline.
+The CHAI methods are statistically tied with GPT-2: paired reward differences are −0.08 [−0.94, +0.78] for CHAI-prop, −0.11 [−0.96, +0.75] for CHAI-CQL and −0.89 [−2.13, +0.35] for CHAI-BRAC, while the rule-based seller is clearly worse (−7.92 [−10.63, −5.21]). The critics give almost identical Q-values to all candidates, so the softmax choice is close to uniform, like the GPT-2 baseline. Only 23 of the 937 training transitions carry the −20 failure reward, which helps explain why.
+
+Other experiments (details in the report):
+
+- **Candidates per turn** (3×3, 5×5, 7×7): more distinct actions, but 54–67% of GPT-2 samples are duplicates and reward shows no consistent trend.
+- **Failure penalty** (−5, −20, −50 in training): no measurable effect; 98.9% success in all three runs.
+- **Price range** (`experiments/price_range/`, 5 episodes per buyer, a pilot only): `wide` raised the price per deal from about 0.70 to 0.76 for both GPT-2 and CHAI-prop, but each lost one deal to a stingy-buyer timeout (14/15 deals), so reward fell.
+- **Deception check**: 450 episodes, 7 flagged "final price" claims, only 2 genuine on inspection; too rare to compare policies.
 
 ## Differences from the paper
 
@@ -185,13 +196,13 @@ The CHAI methods are statistically tied with GPT-2 (paired 95% intervals include
 ## Limitations
 
 - Small data and model: critics trained on 200–937 transitions are nearly flat; results would need a full-data GPU retrain.
-- By default, candidate prices are 70–100% of the buyer's current bid (paper rule applied to our simulator), so the sellers never ask above the buyer's offer; this caps revenue. `--price-range wide` instead samples between the buyer's offer and the seller's own previous ask (list price on the first turn). The existing critics were trained with the default range.
+- By default, candidate prices are 70–100% of the buyer's current bid (paper rule applied to our simulator), so the sellers never ask above the buyer's offer; this caps revenue. `--price-range wide` instead samples between the buyer's offer and the seller's own previous ask (list price on the first turn). The existing critics were trained with the default range, so the pilot above used them unchanged.
 - Buyers are scripted; response quality (fluency, honesty) is not measured by humans.
 - GPT-2 often writes bare numbers instead of `[PRICE]`, and many samples are duplicates (54–67%).
 - Results are reproducible on the same machine with the same seed and checkpoints; other hardware may sample differently.
 
 ## Team
 
-Kumail (integration, simulator, evaluation, analysis), Moosa Owais (Q-network and offline RL), Wasiq Shaikh (dataset and GPT-2). The full report is in `docs/`.
+Kumail Rizvi (integration, simulator, evaluation, analysis), Wasiq Shaikh (dataset and GPT-2), Moosa Owais (Q-network and offline RL). The final report is `docs/CHAI_Final_Report.pdf`.
 
 Development history: Phases 1–4 are on the branches `phase1-cleanup`, `phase2-data-gpt2`, `phase3-q-rl` and `phase4-sim-eval`; Phases 5–6 are on `phase5-experiments`.
