@@ -145,6 +145,10 @@ class QAgent:
         except FileNotFoundError as exc:
             raise FileNotFoundError(f'Missing Q checkpoint {checkpoint}. Run train-q first.') from exc
         self.method = obj['method']
+        saved_range = obj.get('price_range')
+        if saved_range is not None and saved_range != config.PRICE_RANGE:
+            print(f'WARNING: this critic was trained with PRICE_RANGE={saved_range!r} '
+                  f'but config.PRICE_RANGE is {config.PRICE_RANGE!r}. Results may not be comparable.')
         self.generator = generator
         self.features = make_features(obj['encoder'], generator)
         if self.features.dim != obj['feature_dim']:

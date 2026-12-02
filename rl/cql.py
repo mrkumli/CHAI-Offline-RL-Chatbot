@@ -3,9 +3,15 @@ import torch
 
 
 def cql_regularizer(online_proposals: torch.Tensor, online_data: torch.Tensor):
-    # logsumexp over sampled proposal actions - Q value at logged action.
-    # The continuous/infinite full action space is approximated with samples.
-    return torch.logsumexp(online_proposals, dim=0) - online_data
+    """log sum_a exp Q(s,a) - Q(s, a_data).
+
+    The sum over all actions is approximated with the sampled proposals PLUS the
+    logged dataset action, as in the original CQL(H) objective, where the sum runs
+    over every action including the one in the data. Including it keeps the
+    regularizer >= 0 and stops it from pushing the logged action's Q upward forever.
+    """
+    all_q = torch.cat([online_proposals.reshape(-1), online_data.reshape(1)])
+    return torch.logsumexp(all_q, dim=0) - online_data
 
 
 def cql_loss(bellman_mse, proposal_qs, logged_q, alpha):
