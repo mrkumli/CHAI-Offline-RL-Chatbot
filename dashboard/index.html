@@ -8,144 +8,145 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CHAI Negotiation Lab</title>
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; }
-[hidden] { display: none !important; }
-/* Layout: one column, tabbed workbench; summary first, detail below. Palette matches the report and deck. */
+/* Light theme only. Approved palette: mint #DDF4E7, green #67C090, teal #26667F, navy #124170.
+   Seller colours match the report charts. */
 :root {
-  --bg: #F7FBF8; --surface: #FFFFFF; --mint: #DDF4E7; --line: #C3D9CC;
-  --ink: #16263A; --muted: #4A5A68; --navy: #124170; --teal: #26667F; --green: #67C090;
-  --c-rule: #8E98A3; --c-lm: #124170; --c-prop: #26667F; --c-cql: #4FA978; --c-brac: #9BD3B4;
-  --good: #2E8B57; --bad: #B4443A; --warn: #B7791F;
-  --bubble-buyer: #EAF0F5; --bubble-seller: #DDF4E7;
+  --mint: #DDF4E7; --green: #67C090; --teal: #26667F; --navy: #124170;
+  --bg: #F5F8F7; --surface: #FFFFFF; --line: #D5E3DB; --ink: #15263A; --muted: #56667A;
+  --c-rule: #9AA3AD; --c-lm: #124170; --c-prop: #26667F; --c-cql: #67C090; --c-brac: #A9DCC0;
+  --bad: #B4443A; --buyer-bubble: #EEF2F5;
   --font: Arial, Helvetica, sans-serif;
-  --mono: Consolas, "Courier New", monospace;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0F1A24; --surface: #16242F; --mint: #1D3A34; --line: #2C4250;
-  --ink: #E6EEF2; --muted: #A2B3BF; --navy: #8DB7E0; --teal: #6CC1D6; --green: #7FD3A4;
-  --c-rule: #8E98A3; --c-lm: #7EA9DB; --c-prop: #4DB3C9; --c-cql: #6FCB97; --c-brac: #B5E6CB;
-  --good: #6FCB97; --bad: #E58A80; --warn: #E3B061;
-  --bubble-buyer: #22323F; --bubble-seller: #1D3A34; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0F1A24; --surface: #16242F; --mint: #1D3A34; --line: #2C4250;
-  --ink: #E6EEF2; --muted: #A2B3BF; --navy: #8DB7E0; --teal: #6CC1D6; --green: #7FD3A4;
-  --c-rule: #8E98A3; --c-lm: #7EA9DB; --c-prop: #4DB3C9; --c-cql: #6FCB97; --c-brac: #B5E6CB;
-  --good: #6FCB97; --bad: #E58A80; --warn: #E3B061;
-  --bubble-buyer: #22323F; --bubble-seller: #1D3A34; color-scheme: dark }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+[hidden] { display: none !important; }
 
-body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5; }
-.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
-header.top { background: var(--navy); color: #F7FBF8; }
-:root[data-theme="dark"] header.top { background: #0B2A47; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) header.top { background: #0B2A47; } }
-header.top .wrap { padding-block: 28px 0; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #9FD9B8; }
-h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; text-wrap: balance; }
-.byline { font-size: 14px; color: #C9DCE8; }
-nav.tabs { display: flex; gap: 4px; margin-top: 18px; overflow-x: auto; }
-nav.tabs a { color: #C9DCE8; text-decoration: none; padding: 10px 16px; border-radius: 8px 8px 0 0; font-weight: 700; font-size: 14px; white-space: nowrap; }
-nav.tabs a:hover { color: #fff; }
-nav.tabs a[aria-current="page"] { background: var(--bg); color: var(--ink); }
-nav.tabs a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+/* App shell: slim header, content fills the rest of the window. */
+.app { display: flex; flex-direction: column; height: 100%; }
+.topbar { background: var(--navy); color: #FFFFFF; flex: none; }
+.topbar .in { display: flex; align-items: center; gap: 24px; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); min-height: 56px; flex-wrap: wrap; }
+.brand { display: flex; flex-direction: column; padding-block: 8px; }
+.brand b { font-size: 17px; }
+.brand span { font-size: 12px; color: #BFD6E6; }
+nav.tabs { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; }
+nav.tabs a { color: #D7E6F0; text-decoration: none; font-weight: 700; font-size: 14px; padding: 18px 14px 15px; border-bottom: 3px solid transparent; white-space: nowrap; }
+nav.tabs a:hover { color: #FFFFFF; }
+nav.tabs a[aria-current="page"] { color: #FFFFFF; border-bottom-color: var(--green); }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+main { flex: 1; min-height: 0; overflow: auto; padding: 16px max(20px, env(safe-area-inset-right, 0px)) 16px max(20px, env(safe-area-inset-left, 0px)); }
+.view { display: flex; flex-direction: column; gap: 14px; max-width: 1440px; margin: 0 auto; min-height: 100%; }
 
-h2 { font-size: 22px; margin: 32px 0 6px; color: var(--navy); text-wrap: balance; }
-h3 { font-size: 16px; margin: 0 0 8px; color: var(--ink); }
-p { margin: 0 0 10px; max-width: 68ch; }
-.lede { font-size: 17px; max-width: 70ch; }
-.muted { color: var(--muted); }
-.small { font-size: 13px; }
-.src { font-size: 12px; color: var(--muted); margin-top: 8px; font-family: var(--mono); overflow-wrap: anywhere; }
-
-.grid { display: grid; gap: 16px; }
-.g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.g3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
-.callout { background: var(--mint); border-left: 5px solid var(--teal); border-radius: 6px; padding: 14px 18px; margin: 16px 0; }
-.callout p { margin: 0; max-width: none; }
-
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 16px; }
-.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-.kpi .v { font-size: 28px; font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
-.kpi .l { font-size: 13px; color: var(--muted); }
-
+/* Shared pieces */
+.headline { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.headline p { margin: 0; font-size: 15px; max-width: 110ch; }
+h2 { margin: 0; font-size: 18px; color: var(--navy); }
+h3 { margin: 0 0 8px; font-size: 13px; color: var(--navy); text-transform: uppercase; letter-spacing: .04em; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; }
+.note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.src { font-size: 11px; color: var(--muted); margin-top: auto; padding-top: 6px; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 8px; padding: 10px 14px; }
+.kpi .v { font-size: 24px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--muted); }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 svg text { font-family: var(--font); }
 .chart { width: 100%; height: auto; display: block; }
 
-.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
-.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-.step.key { background: var(--mint); border-color: var(--teal); }
-.step b { display: block; color: var(--navy); margin-bottom: 4px; }
-.step span { font-size: 13px; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { text-align: left; background: var(--mint); color: var(--navy); padding: 6px 8px; font-weight: 700; white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th.n, td.n { text-align: right; }
 
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
-th { text-align: left; background: var(--mint); color: var(--navy); padding: 8px 10px; border-bottom: 2px solid var(--teal); white-space: nowrap; }
-td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-td.num, th.num { text-align: right; }
-
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
-.chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); white-space: nowrap; }
-.chip.offer { background: var(--mint); color: var(--teal); border-color: transparent; }
-.chip.accept { background: var(--good); color: var(--surface); border-color: transparent; }
-.chip.reject { background: var(--bad); color: var(--surface); border-color: transparent; }
-.chip.message { color: var(--muted); }
-.chip.deal { color: var(--good); border-color: var(--good); }
-.chip.nodeal { color: var(--bad); border-color: var(--bad); }
-
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 12px 0 16px; }
-.controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-select, button { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.controls label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+select, button { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; }
+select { max-width: 100%; }
 button { cursor: pointer; font-weight: 700; }
-button.primary { background: var(--teal); color: var(--surface); border-color: var(--teal); }
-button:disabled { opacity: .45; cursor: default; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+button.primary { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+button:disabled { opacity: .4; cursor: default; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
 .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
-.seg button[aria-pressed="true"] { background: var(--teal); color: var(--surface); }
+.seg button[aria-pressed="true"] { background: var(--teal); color: #FFFFFF; }
 
-.demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; align-items: start; }
-@media (max-width: 860px) { .demo { grid-template-columns: minmax(0, 1fr); } }
-.chat { display: flex; flex-direction: column; gap: 10px; min-height: 320px; }
-.chat-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 4px; }
-.msg { max-width: 86%; padding: 9px 13px; border-radius: 14px; font-size: 14px; overflow-wrap: anywhere; }
-.msg .who { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
-.msg.buyer { background: var(--bubble-buyer); align-self: flex-start; border-bottom-left-radius: 4px; }
-.msg.seller { background: var(--bubble-seller); align-self: flex-end; border-bottom-right-radius: 4px; }
-.msg.seller.current { outline: 2px solid var(--teal); }
-.msg.result { align-self: center; background: transparent; border: 1px dashed var(--line); font-weight: 700; }
-.cand { display: grid; grid-template-columns: 22px 64px minmax(0, 1fr) 62px 54px minmax(60px, 100px); gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
-.cand.head { font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
-.cand.chosen { background: var(--mint); border-radius: 6px; }
-.cand .t { overflow-wrap: anywhere; }
+.chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+.chip.offer { background: var(--mint); color: var(--teal); border-color: var(--mint); }
+.chip.accept { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
+.chip.reject { background: var(--bad); color: #FFFFFF; border-color: var(--bad); }
+.chip.deal { color: var(--teal); border-color: var(--teal); }
+.chip.nodeal { color: var(--bad); border-color: var(--bad); }
+
+/* How a turn works: one line of steps */
+.steps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.steps span.s { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+.steps span.s.key { background: var(--mint); border-color: var(--green); }
+.steps span.arrow { color: var(--teal); font-weight: 700; }
+
+/* Two-column workspaces (demo, episodes): each side scrolls on its own. */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; flex: 1; min-height: 0; }
+.work.list { grid-template-columns: minmax(240px, .7fr) minmax(0, 2fr); }
+.scroll { overflow-y: auto; min-height: 0; flex: 1; }
+.chat { display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.chat-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.msg { max-width: 88%; padding: 7px 11px; border-radius: 12px; font-size: 13px; overflow-wrap: anywhere; }
+.msg .who { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.msg.buyer { background: var(--buyer-bubble); align-self: flex-start; border-bottom-left-radius: 3px; }
+.msg.seller { background: var(--mint); align-self: flex-end; border-bottom-right-radius: 3px; }
+.msg.seller.current { box-shadow: 0 0 0 2px var(--teal); }
+.msg.result { align-self: center; background: transparent; border: 1px dashed var(--teal); font-weight: 700; color: var(--navy); }
+.chat-foot { display: flex; gap: 8px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--line); }
+
+.cand { display: grid; grid-template-columns: 14px 66px minmax(0, 1fr) 52px 58px 110px; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.cand.head { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.cand.chosen { background: var(--mint); border-radius: 4px; }
 .cand .n { text-align: right; font-variant-numeric: tabular-nums; }
-.pbar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.cand .t { overflow-wrap: anywhere; }
+.mark { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--teal); }
+.pbar { display: flex; align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pbar .track { flex: 1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
 .pbar i { display: block; height: 100%; background: var(--teal); }
-@media (max-width: 520px) { .cand { grid-template-columns: 18px 58px minmax(0, 1fr) 54px; } .cand .hide-s { display: none; } }
 
-.scen-list { display: grid; gap: 6px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
-.scen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; font-weight: 400; padding: 8px 10px; }
+.scen-list { display: grid; gap: 4px; }
+.scen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; font-weight: 400; padding: 7px 9px; }
 .scen[aria-pressed="true"] { border-color: var(--teal); background: var(--mint); }
 .scen .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pips { display: flex; gap: 3px; }
-.pip { width: 12px; height: 12px; border-radius: 3px; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
-.col { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.col .msg { max-width: 100%; font-size: 13px; }
-[data-mt] { margin-top: 8px; }
-[data-mb0] { margin-bottom: 0; }
+.pip { width: 11px; height: 11px; border-radius: 2px; }
+.cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.col { border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.col .msg { max-width: 100%; font-size: 12px; }
 .loading { padding: 40px 0; color: var(--muted); }
-@media (prefers-reduced-motion: no-preference) { .msg { animation: pop .18s ease-out; } @keyframes pop { from { transform: translateY(4px); opacity: .4 } to { transform: none; opacity: 1 } } }
+
+/* Smaller windows: stack the columns and let the page scroll normally. */
+@media (max-width: 1100px) {
+  .grid3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cols { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
+@media (max-width: 800px), (max-height: 620px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid3, .grid2, .work, .work.list { grid-template-columns: minmax(0, 1fr); }
+  .work { flex: none; }
+  .scroll { overflow: visible; flex: none; }
+  .scen-list { max-height: 320px; overflow-y: auto; }
+  .cand { grid-template-columns: 14px 62px minmax(0, 1fr) 52px; }
+  .cand .wide { display: none; }
+}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <span class="eyebrow">Final Project, Artificial Intelligence (Section L3), Habib University</span>
-  <h1>CHAI Negotiation Lab</h1>
-  <span class="byline">Kumail Rizvi, Wasiq Shaikh, Moosa Owais. Instructor: Prof. Ayesha Enayat.</span>
-  <nav class="tabs" id="tabs"></nav>
-</div></header>
-<main class="wrap" id="root"><p class="loading">Loading results...</p></main>
+<div class="app">
+  <header class="topbar"><div class="in">
+    <div class="brand"><b>CHAI Negotiation Lab</b>
+      <span>Final Project, Artificial Intelligence (Section L3), Habib University. Kumail Rizvi, Wasiq Shaikh, Moosa Owais. Instructor: Prof. Ayesha Enayat.</span></div>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  </div></header>
+  <main id="root"><p class="loading">Loading results...</p></main>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -155,135 +156,100 @@ const { useState, useEffect, useMemo } = React;
 const html = htm.bind(React.createElement);
 let S = null;  // summary tables, set once data/summary.json has loaded
 
-// ---------- shared helpers
+// ---------- names, colours and number formats used everywhere
 const POL = ['rule', 'lm', 'prop', 'cql', 'brac'];
 const NAME = { rule: 'Rule-based', lm: 'GPT-2', prop: 'CHAI-prop', cql: 'CHAI-CQL', brac: 'CHAI-BRAC' };
 const KEY = Object.fromEntries(Object.entries(NAME).map(([k, v]) => [v, k]));
 const COLOR = (p) => `var(--c-${p})`;
 const BUYERS = ['cooperative', 'stingy', 'sensitive'];
+const BUYER = { cooperative: 'Cooperative', stingy: 'Stingy', sensitive: 'Price-sensitive' };
+const OUTCOME = { seller_accepted: 'Seller accepted', buyer_accepted: 'Buyer accepted', seller_rejected: 'Seller walked away',
+  buyer_rejected: 'Buyer walked away', timeout: 'Ran out of turns' };
 const pct = (v, d = 0) => v == null ? '-' : (v * 100).toFixed(d) + '%';
 const f2 = (v) => v == null ? '-' : Number(v).toFixed(2);
 const f3 = (v) => v == null ? '-' : Number(v).toFixed(3);
 const sgn = (v) => v == null ? '-' : (v >= 0 ? '+' : '-') + Math.abs(v).toFixed(2);
-const OUTCOME = { seller_accepted: 'Seller accepted', buyer_accepted: 'Buyer accepted', seller_rejected: 'Seller walked away',
-  buyer_rejected: 'Buyer walked away', timeout: 'Ran out of turns' };
-const money = (frac, list) => '$' + (frac * list).toFixed(2);
+// Show dataset text with standard keyboard characters (dashes, quotes, spaces).
+const clean = (s) => String(s).replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2018\u2019]/g, "'")
+  .replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...').replace(/[\u00A0\u202F]/g, ' ');
+const money = (frac, list) => '$' + ((frac ?? 1) * list).toFixed(2);
 
-// ---------- charts (plain SVG, one linear scale each)
-function HBars({ rows, domain, ticks, fmt, lo, hi, zero = 0, height = 34 }) {
-  const W = 560, L = 104, R = 70, top = 8, H = rows.length * height + top + 24;
+// ---------- horizontal bar chart with optional interval whiskers (one linear scale)
+function HBars({ rows, domain, ticks, fmt, zero = 0, rowH = 30 }) {
+  const W = 520, L = 92, R = 58, top = 4, H = rows.length * rowH + top + 22;
   const x = (v) => L + (v - domain[0]) / (domain[1] - domain[0]) * (W - L - R);
   return html`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">
     ${ticks.map(t => html`<g key=${'t' + t}>
-      <line x1=${x(t)} x2=${x(t)} y1=${top} y2=${H - 22} stroke="var(--line)" stroke-width="1"/>
-      <text x=${x(t)} y=${H - 6} font-size="11" text-anchor="middle" fill="var(--muted)">${fmt(t)}</text></g>`)}
-    <line x1=${x(zero)} x2=${x(zero)} y1=${top} y2=${H - 22} stroke="var(--muted)" stroke-width="1.2"/>
+      <line x1=${x(t)} x2=${x(t)} y1=${top} y2=${H - 20} stroke=${t === zero ? '#8A99A8' : '#E3ECE7'} stroke-width="1"/>
+      <text x=${x(t)} y=${H - 6} font-size="11" text-anchor="middle" fill="#56667A">${fmt(t)}</text></g>`)}
     ${rows.map((r, i) => {
-      const y = top + i * height, v = r.value;
-      const a = Math.min(x(zero), x(v)), w = Math.abs(x(v) - x(zero));
-      const end = Math.max(x(v), r.hi != null ? x(r.hi) : 0);
-      const endNeg = Math.min(x(v), r.lo != null ? x(r.lo) : W);
+      const y = top + i * rowH, mid = y + rowH / 2, v = r.value;
+      const a = Math.min(x(zero), x(v)), w = Math.max(Math.abs(x(v) - x(zero)), 1);
+      const right = Math.max(x(v), r.hi != null ? x(r.hi) : 0), left = Math.min(x(v), r.lo != null ? x(r.lo) : W);
       return html`<g key=${r.label}>
-        <text x=${L - 8} y=${y + height / 2 + 4} font-size="12" text-anchor="end" fill="var(--ink)">${r.label}</text>
-        <rect x=${a} y=${y + 7} width=${Math.max(w, 1)} height=${height - 14} rx="3" fill=${r.color}/>
-        ${r.lo != null && html`<g stroke="var(--ink)" stroke-width="1.3">
-          <line x1=${x(r.lo)} x2=${x(r.hi)} y1=${y + height / 2} y2=${y + height / 2}/>
-          <line x1=${x(r.lo)} x2=${x(r.lo)} y1=${y + height / 2 - 5} y2=${y + height / 2 + 5}/>
-          <line x1=${x(r.hi)} x2=${x(r.hi)} y1=${y + height / 2 - 5} y2=${y + height / 2 + 5}/></g>`}
-        <text x=${v >= zero ? end + 6 : endNeg - 6} y=${y + height / 2 + 4} font-size="12" font-weight="700"
-          text-anchor=${v >= zero ? 'start' : 'end'} fill="var(--ink)">${fmt(v)}</text>
+        <text x=${L - 8} y=${mid + 4} font-size="12" text-anchor="end" fill="#15263A">${r.label}</text>
+        ${r.bar !== false && html`<rect x=${a} y=${y + 6} width=${w} height=${rowH - 12} rx="2" fill=${r.color}/>`}
+        ${r.lo != null && html`<g stroke="#15263A" stroke-width="1.2">
+          <line x1=${x(r.lo)} x2=${x(r.hi)} y1=${mid} y2=${mid}/>
+          <line x1=${x(r.lo)} x2=${x(r.lo)} y1=${mid - 4} y2=${mid + 4}/>
+          <line x1=${x(r.hi)} x2=${x(r.hi)} y1=${mid - 4} y2=${mid + 4}/></g>`}
+        ${r.bar === false && html`<circle cx=${x(v)} cy=${mid} r="5" fill=${r.color} stroke="#FFFFFF" stroke-width="1.5"/>`}
+        <text x=${v >= zero ? right + 6 : left - 6} y=${mid + 4} font-size="12" font-weight="700"
+          text-anchor=${v >= zero ? 'start' : 'end'} fill="#15263A">${fmt(v)}</text>
       </g>`;
     })}
   </svg>`;
 }
 
-function Forest({ rows }) {
-  const W = 560, L = 104, R = 24, top = 8, h = 36, H = rows.length * h + top + 26, dom = [-11, 2];
-  const x = (v) => L + (v - dom[0]) / (dom[1] - dom[0]) * (W - L - R);
-  return html`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">
-    ${[-10, -8, -6, -4, -2, 0, 2].map(t => html`<g key=${t}>
-      <line x1=${x(t)} x2=${x(t)} y1=${top} y2=${H - 22} stroke=${t === 0 ? 'var(--muted)' : 'var(--line)'} stroke-width=${t === 0 ? 1.4 : 1}/>
-      <text x=${x(t)} y=${H - 6} font-size="11" text-anchor="middle" fill="var(--muted)">${t > 0 ? '+' + t : t}</text></g>`)}
-    ${rows.map((r, i) => { const y = top + i * h + h / 2; return html`<g key=${r.policy}>
-      <text x=${L - 8} y=${y + 4} font-size="12" text-anchor="end" fill="var(--ink)">${r.policy}</text>
-      <line x1=${x(r.ci95_low)} x2=${x(r.ci95_high)} y1=${y} y2=${y} stroke=${COLOR(KEY[r.policy])} stroke-width="4" stroke-linecap="round"/>
-      <circle cx=${x(r.mean_reward_difference)} cy=${y} r="6" fill=${COLOR(KEY[r.policy])} stroke="var(--surface)" stroke-width="2"/>
-      <text x=${x(r.ci95_high) + 8} y=${y + 4} font-size="12" font-weight="700" fill="var(--ink)">${sgn(r.mean_reward_difference)}</text>
-    </g>`; })}
-  </svg>`;
+function Legend() {
+  return html`<div class="legend">${POL.map(p => html`<span key=${p}><span class="dot" style=${{ background: COLOR(p) }}></span>${NAME[p]}</span>`)}</div>`;
 }
 
-// ---------- overview
-function Overview() {
+// ---------- Results: headline, key numbers, main charts
+function Results() {
   const main = S.main;
-  const by = (k) => main.map(r => ({ label: r.policy, color: COLOR(KEY[r.policy]), ...k(r) }));
+  const rows = (k) => main.map(r => ({ label: r.policy, color: COLOR(KEY[r.policy]), ...k(r) }));
   const chai = main.filter(r => r.policy.startsWith('CHAI'));
   const gpt = main.find(r => r.policy === 'GPT-2');
-  const chaiPaired = S.paired.filter(r => r.policy.startsWith('CHAI'));
-  return html`<div>
-    <h2>What we built and what we found</h2>
-    <p class="lede">We reimplemented CHAI (Verma et al., NAACL 2022): GPT-2 proposes several replies and prices, and a critic trained with offline reinforcement learning picks one.
-      We trained it on real CraigslistBargain dialogues and tested five seller policies against three scripted buyers on identical scenarios.</p>
-    <div class="callout"><p><b>Headline result.</b> All three CHAI variants close ${pct(chai[0].success)} of deals, like GPT-2 (${pct(gpt.success)}), and their reward
-      differences from GPT-2 are between ${f2(Math.min(...chaiPaired.map(r => r.ci95_low)))} and ${sgn(Math.max(...chaiPaired.map(r => r.ci95_high)))} (95% intervals), and every interval contains zero. The rule-based seller is clearly worse because it never concedes enough to the stingy buyer.</p></div>
+  const rule = S.paired.find(r => r.policy === 'Rule-based');
+  const lo = Math.min(...chai.map(r => r.success)), hi = Math.max(...chai.map(r => r.success));
+  const range = Math.round(lo * 100) + '-' + Math.round(hi * 100);
+  return html`<div class="view">
+    <div class="headline"><p><b>CHAI ties with GPT-2.</b> All three CHAI variants close ${range}% of deals, as GPT-2 does (${pct(gpt.success)}),
+      and every paired reward difference against GPT-2 has a 95% interval that includes zero. The rule-based seller trails because it never sells to the stingy buyer.</p></div>
     <div class="kpis">
-      <div class="kpi"><div class="v">${S.meta.total_episodes_per_policy}</div><div class="l">episodes per policy (${S.meta.episodes_per_buyer} per buyer type)</div></div>
-      <div class="kpi"><div class="v">${S.meta.n_replies} x ${S.meta.n_prices}</div><div class="l">GPT-2 replies x prices proposed each turn</div></div>
-      <div class="kpi"><div class="v">${sgn(gpt.reward)}</div><div class="l">GPT-2 mean reward per episode</div></div>
-      <div class="kpi"><div class="v">${sgn(Math.max(...chai.map(r => r.reward)))}</div><div class="l">best CHAI mean reward per episode</div></div>
+      <div class="kpi"><div class="v">${S.meta.total_episodes_per_policy}</div><div class="l">negotiations per seller, ${S.meta.episodes_per_buyer} per buyer type, same seeds</div></div>
+      <div class="kpi"><div class="v">${range}%</div><div class="l">CHAI deal success (GPT-2: ${pct(gpt.success, 1)})</div></div>
+      <div class="kpi"><div class="v">${sgn(Math.max(...chai.map(r => r.reward)))}</div><div class="l">best CHAI reward per episode (GPT-2: ${sgn(gpt.reward)})</div></div>
+      <div class="kpi"><div class="v">${sgn(rule.mean_reward_difference)}</div><div class="l">rule-based reward vs GPT-2, paired</div></div>
     </div>
-
-    <h2>How one seller turn works</h2>
-    <div class="flow">
-      <div class="step"><b>1. Dialogue so far</b><span>Item, description and every turn, with prices masked as [PRICE].</span></div>
-      <div class="step"><b>2. GPT-2 proposes</b><span>Fine-tuned GPT-2 samples ${S.meta.n_replies} replies; ${S.meta.n_prices} prices at 70-100% of the last offer.</span></div>
-      <div class="step key"><b>3. Critic scores</b><span>A Q-network (2 x 256 ReLU) rates every reply-price pair.</span></div>
-      <div class="step key"><b>4. Softmax choice</b><span>One candidate is drawn with probability proportional to exp(Q).</span></div>
-      <div class="step"><b>5. Buyer reacts</b><span>Accepts, walks away or counters. Reward: 10 x price/list on a deal, -20 otherwise.</span></div>
+    <div class="grid3">
+      <div class="panel"><h3>Deal success, 95% interval</h3>
+        <${HBars} rows=${rows(r => ({ value: r.success, lo: r.success_ci_low, hi: r.success_ci_high }))} domain=${[0, 1.14]} ticks=${[0, .5, 1]} fmt=${v => pct(v)}/></div>
+      <div class="panel"><h3>Reward per episode, 95% interval</h3>
+        <${HBars} rows=${rows(r => ({ value: r.reward, lo: r.reward - 1.96 * r.reward_se, hi: r.reward + 1.96 * r.reward_se }))} domain=${[-6, 9.6]} ticks=${[-5, 0, 5]} fmt=${sgn}/></div>
+      <div class="panel"><h3>Reward difference vs GPT-2, paired</h3>
+        <${HBars} rows=${S.paired.map(r => ({ label: r.policy, color: COLOR(KEY[r.policy]), value: r.mean_reward_difference, lo: r.ci95_low, hi: r.ci95_high, bar: false }))}
+          domain=${[-15, 2.4]} ticks=${[-10, -5, 0]} fmt=${sgn}/>
+        <p class="note">Same 90 scenarios and seeds as GPT-2, compared episode by episode.</p></div>
     </div>
-    <p class="small muted" data-mt>The three variants differ only in how the critic is trained: CHAI-prop (plain Q-learning over proposals), CHAI-CQL (adds a conservative penalty, alpha = 1) and CHAI-BRAC (a learned price actor kept close to the data, beta = 1). See it live in the <a href="#demo">chatbot demo</a>.</p>
-
-    <h2>Main comparison</h2>
-    <div class="grid g2">
-      <div class="panel"><h3>Deal success (95% Wilson interval)</h3>
-        <${HBars} rows=${by(r => ({ value: r.success, lo: r.success_ci_low, hi: r.success_ci_high }))} domain=${[0, 1.12]} ticks=${[0, .25, .5, .75, 1]} fmt=${v => pct(v)}/></div>
-      <div class="panel"><h3>Seller reward per episode (± 1.96 s.e.)</h3>
-        <${HBars} rows=${by(r => ({ value: r.reward, lo: r.reward - 1.96 * r.reward_se, hi: r.reward + 1.96 * r.reward_se }))} domain=${[-6, 9.5]} ticks=${[-5, 0, 5]} fmt=${v => sgn(v)}/></div>
-      <div class="panel"><h3>Revenue (sale price / list price, failed deal = 0)</h3>
-        <${HBars} rows=${by(r => ({ value: r.revenue }))} domain=${[0, .85]} ticks=${[0, .2, .4, .6, .8]} fmt=${v => f3(v)}/></div>
-      <div class="panel"><h3>Paired difference in reward vs GPT-2 (95% CI)</h3>
-        <${Forest} rows=${S.paired}/>
-        <p class="small muted">Each policy plays the same 90 scenarios and seeds as GPT-2, so we compare episode by episode.</p></div>
-    </div>
-    <p class="src">Source: experiments/phase5/aggregated/main_comparison.csv, paired_vs_gpt2.csv</p>
-
-    <h2>Revenue by buyer type</h2>
-    <div class="grid g3">${BUYERS.map(b => html`<div class="panel" key=${b}><h3>${b[0].toUpperCase() + b.slice(1)} buyer</h3>
-      <${HBars} rows=${S.by_buyer.filter(r => r.buyer === b).map(r => ({ label: r.policy, color: COLOR(KEY[r.policy]), value: r.revenue }))}
-        domain=${[0, 1.05]} ticks=${[0, .5, 1]} fmt=${v => f3(v)} height=${30}/></div>`)}</div>
-    <p class="small muted" data-mt>The rule-based seller earns the best price from cooperative buyers but fails every stingy episode. GPT-2 and CHAI concede more, so they close almost everything.</p>
-    <p class="src">Source: experiments/phase5/aggregated/by_buyer.csv (30 episodes per bar)</p>
-
-    <h2>Why CHAI ties with GPT-2</h2>
-    <div class="grid g2">
-      <div class="panel"><p>The critics learned Q-values that barely differ between candidates. With softmax selection, nearly flat Q-values give nearly uniform choices, which is exactly what the GPT-2 baseline does.
-        Open the <a href="#demo">demo</a> and watch the probability bars: they are almost equal on every turn.</p></div>
-      <div class="panel"><p>GPT-2 also repeats itself: about ${pct(gpt.gpt2_duplicate_rate)} of its samples are duplicates, leaving roughly ${f2(gpt.avg_distinct_replies_per_turn)} distinct replies per turn. With so few genuinely different options, even a sharper critic has little to choose from.</p></div>
-    </div>
+    <div class="panel"><div class="headline" style=${{ justifyContent: 'space-between' }}><h3 style=${{ margin: 0 }}>Revenue by buyer type (sale price / list price, no deal = 0)</h3><${Legend}/></div>
+      <div class="grid3">${BUYERS.map(b => html`<div key=${b}><p class="note" style=${{ fontWeight: 700, color: 'var(--ink)' }}>${BUYER[b]}</p>
+        <${HBars} rows=${S.by_buyer.filter(r => r.buyer === b).map(r => ({ label: r.policy, color: COLOR(KEY[r.policy]), value: r.revenue }))}
+          domain=${[0, 1.06]} ticks=${[0, .5, 1]} fmt=${f2} rowH=${24}/></div>`)}</div>
+      <p class="src">Sources: experiments/phase5/aggregated/main_comparison.csv, paired_vs_gpt2.csv, by_buyer.csv</p></div>
   </div>`;
 }
 
-// ---------- chatbot demo (replays recorded runs with their real candidates and Q-values)
-function fillPrice(text, price, list) { return text.split('[PRICE]').join(money(price ?? 1, list)); }
-
+// ---------- Chatbot demo: replays recorded negotiations with each turn's candidates and Q-values
 function Demo({ traces }) {
   const scenarios = useMemo(() => {
     const seen = new Map();
     traces.forEach(t => { const k = t.buyer + '|' + t.seed; if (!seen.has(k)) seen.set(k, t); });
     return [...seen.values()];
   }, [traces]);
-  const policies = ['lm', 'prop', 'cql', 'brac'];
-  const [scen, setScen] = useState(2);  // open on a stingy-buyer scenario with several candidates per turn
+  const sellers = ['lm', 'prop', 'cql', 'brac'];
+  const [scen, setScen] = useState(2);  // opens on a stingy-buyer scenario with several candidates per turn
   const [pol, setPol] = useState('prop');
   const [step, setStep] = useState(2);
   const s = scenarios[scen];
@@ -291,63 +257,69 @@ function Demo({ traces }) {
   const lines = tr.transcript;
   useEffect(() => setStep(Math.min(2, lines.length)), [scen, pol]);
   const shown = lines.slice(0, step);
-  const sellerIdx = shown.reduce((n, l) => n + (l[0] === 'seller' ? 1 : 0), 0) - 1;
-  const turn = sellerIdx >= 0 ? tr.turns[sellerIdx] : null;
+  const sellerTurn = shown.filter(l => l[0] === 'seller').length - 1;
+  const turn = sellerTurn >= 0 ? tr.turns[sellerTurn] : null;
   const done = step >= lines.length;
-  let lastSellerLine = -1; shown.forEach((l, i) => { if (l[0] === 'seller') lastSellerLine = i; });
+  const lastSeller = shown.map(l => l[0]).lastIndexOf('seller');
   const uniform = turn ? 1 / turn.candidates.length : 0;
-  const maxP = turn && turn.probs ? Math.max(...turn.probs) : null;
+  const probs = turn ? (turn.probs || turn.candidates.map(() => uniform)) : [];
+  const maxP = Math.max(...probs, 0);
 
-  return html`<div>
-    <h2>Chatbot demo: inside a CHAI seller</h2>
-    <p class="lede">Pick a buyer, an item and a seller, then step through the negotiation. At each seller turn the right panel shows every candidate GPT-2 proposed, the critic's Q-value for it and the resulting choice probability.</p>
+  return html`<div class="view">
+    <div class="headline" style=${{ justifyContent: 'space-between' }}>
+      <div class="steps" aria-label="How a seller turn works">
+        <span class="s">Dialogue so far</span><span class="arrow">></span>
+        <span class="s">GPT-2 proposes 5 replies x 5 prices</span><span class="arrow">></span>
+        <span class="s key">Critic scores each with Q(s, a)</span><span class="arrow">></span>
+        <span class="s key">Draw one, probability proportional to exp(Q)</span><span class="arrow">></span>
+        <span class="s">Buyer accepts, counters or leaves</span></div>
+    </div>
     <div class="controls">
       <label for="scen">Scenario
         <select id="scen" value=${scen} onChange=${e => setScen(+e.target.value)}>
-          ${scenarios.map((x, i) => html`<option key=${i} value=${i}>${x.buyer} buyer: ${x.title.slice(0, 46)} ($${x.list_price.toFixed(0)})</option>`)}
+          ${scenarios.map((x, i) => html`<option key=${i} value=${i}>${BUYER[x.buyer]} buyer: ${clean(x.title).slice(0, 44)} ($${x.list_price.toFixed(0)})</option>`)}
         </select></label>
       <label>Seller
-        <div class="seg" role="group" aria-label="Seller policy">${policies.map(p => html`<button key=${p} aria-pressed=${pol === p} onClick=${() => setPol(p)}>${NAME[p]}</button>`)}</div></label>
+        <div class="seg" role="group" aria-label="Seller">${sellers.map(p => html`<button key=${p} aria-pressed=${pol === p} onClick=${() => setPol(p)}>${NAME[p]}</button>`)}</div></label>
     </div>
-    <div class="demo">
+    <div class="work">
       <div class="panel">
-        <div class="chat-head"><b>${s.title.slice(0, 60)}</b><span class="muted small">List price $${s.list_price.toFixed(2)}</span></div>
-        <div class="chat" aria-live="polite">
-          ${shown.map((l, i) => html`<div key=${i} class=${'msg ' + l[0] + (i === lastSellerLine && !done ? ' current' : '')}>
-            <span class="who">${l[0] === 'buyer' ? 'Buyer (' + s.buyer + ')' : NAME[pol]}</span>${l[1]}</div>`)}
-          ${done && html`<div class="msg result">${OUTCOME[tr.outcome]}${tr.normalized_price != null ? ': sold at ' + pct(tr.normalized_price, 1) + ' of list' : ''}, reward ${sgn(tr.reward)}</div>`}
-        </div>
-        <div class="controls" data-mb0>
-          <button onClick=${() => setStep(2)} disabled=${step <= 2}>Restart</button>
+        <div class="chat-head"><b>${clean(s.title).slice(0, 60)}</b><span class="note" style=${{ margin: 0 }}>List price $${s.list_price.toFixed(2)}</span></div>
+        <div class="scroll"><div class="chat" aria-live="polite">
+          ${shown.map((l, i) => html`<div key=${i} class=${'msg ' + l[0] + (i === lastSeller && !done ? ' current' : '')}>
+            <span class="who">${l[0] === 'buyer' ? BUYER[s.buyer] + ' buyer' : NAME[pol]}</span>${clean(l[1])}</div>`)}
+          ${done && html`<div class="msg result">${OUTCOME[tr.outcome]}${tr.normalized_price != null ? ' at ' + pct(tr.normalized_price, 1) + ' of list' : ''}, reward ${sgn(tr.reward)}</div>`}
+        </div></div>
+        <div class="chat-foot">
           <button class="primary" onClick=${() => setStep(Math.min(lines.length, step + 1))} disabled=${done}>Next message</button>
           <button onClick=${() => setStep(lines.length)} disabled=${done}>Show all</button>
+          <button onClick=${() => setStep(2)} disabled=${step <= 2}>Restart</button>
         </div>
       </div>
       <div class="panel">
-        ${turn ? html`<div>
-          <h3>Seller turn ${sellerIdx + 1}: ${turn.candidates.length} distinct candidates</h3>
-          <p class="small muted">${turn.probs
-            ? html`Highest choice probability ${pct(maxP, 1)} against ${pct(uniform, 1)} if the choice were uniform.`
-            : html`GPT-2 baseline: no critic, every candidate has probability ${pct(uniform, 1)}.`}</p>
-          <div class="cand head"><span></span><span>Type</span><span>Reply</span><span class="n">Price</span><span class="n hide-s">Q</span><span class="hide-s">Probability</span></div>
-          ${turn.candidates.map((c, i) => { const p = turn.probs ? turn.probs[i] : uniform; return html`
+        ${turn ? html`<h3>Seller turn ${sellerTurn + 1}: ${turn.candidates.length} candidates</h3>
+          <p class="note" style=${{ marginTop: 0, marginBottom: '8px' }}>${turn.probs
+            ? `Top choice probability ${pct(maxP, 1)}; a uniform choice would give ${pct(uniform, 1)}.`
+            : `GPT-2 has no critic, so every candidate has probability ${pct(uniform, 1)}.`}</p>
+          <div class="cand head"><span></span><span>Type</span><span>Reply</span><span class="n">Price</span><span class="n wide">Q</span><span class="wide">Probability</span></div>
+          <div class="scroll">${turn.candidates.map((c, i) => html`
             <div key=${i} class=${'cand' + (i === turn.chosen ? ' chosen' : '')}>
-              <span aria-label=${i === turn.chosen ? 'chosen' : ''}>${i === turn.chosen ? '▶' : ''}</span>
+              <span>${i === turn.chosen && html`<span class="mark" title="chosen"></span>`}</span>
               <span><span class=${'chip ' + c.kind}>${c.kind}</span></span>
-              <span class="t">${c.kind === 'message' ? fillPrice(c.text, c.price, s.list_price) : c.kind === 'offer' ? 'formal offer' : c.kind}</span>
+              <span class="t">${c.kind === 'message' ? clean(c.text).split('[PRICE]').join(money(c.price, s.list_price)) : c.kind === 'offer' ? 'Formal offer' : c.kind === 'accept' ? 'Accept' : 'Reject'}</span>
               <span class="n">${c.price != null ? pct(c.price) : '-'}</span>
-              <span class="n hide-s">${c.q != null ? c.q.toFixed(3) : '-'}</span>
-              <span class="hide-s"><span class="pbar"><i style=${{ width: (p / Math.max(maxP || uniform, uniform) * 100) + '%' }}></i></span></span>
-            </div>`; })}
-          <p class="small muted" data-mt>Price is a share of the list price. The highlighted row is the candidate that was drawn.</p>
-        </div>` : html`<p class="muted">Press <b>Next message</b> to see the seller's first decision.</p>`}
+              <span class="n wide">${c.q != null ? c.q.toFixed(3) : '-'}</span>
+              <span class="pbar wide"><span class="track"><i style=${{ width: (probs[i] / maxP * 100) + '%' }}></i></span>${pct(probs[i])}</span>
+            </div>`)}</div>
+          <p class="src">Price is a share of the list price. The marked row is the candidate that was drawn.</p>`
+        : html`<p class="note">Press Next message to see the seller's first decision.</p>`}
       </div>
     </div>
-    <p class="src">Replayed with the trained checkpoints on the same scenarios and seeds as the main evaluation (scripted buyers, not live users). Each replay reproduces the outcome of the saved Phase 5 episode.</p>
+    <p class="note" style=${{ margin: 0 }}>Recorded runs, replayed with the trained checkpoints on the main evaluation's scenarios and seeds. Each replay matches its saved episode exactly. Buyers are scripted.</p>
   </div>`;
 }
 
-// ---------- episode explorer: same scenario, five sellers
+// ---------- Episodes: the same scenario played by all five sellers
 function Episodes({ episodes }) {
   const [buyer, setBuyer] = useState('stingy');
   const [seed, setSeed] = useState(null);
@@ -360,76 +332,76 @@ function Episodes({ episodes }) {
     return [...m.values()].sort((a, b) => a.seed - b.seed);
   }, [episodes, buyer]);
   const cur = scen.find(x => x.seed === seed) || scen[0];
-  const pipColor = (e) => !e ? 'var(--line)' : e.deal ? COLOR(e.policy) : 'var(--bad)';
-  return html`<div>
-    <h2>Episode explorer</h2>
-    <p class="lede">All ${episodes.length} recorded episodes of the main evaluation. Every seller faced the same buyer, item and random seed, so you can read the five negotiations side by side.</p>
-    <div class="controls"><label>Buyer type
-      <div class="seg" role="group" aria-label="Buyer type">${BUYERS.map(b => html`<button key=${b} aria-pressed=${buyer === b} onClick=${() => { setBuyer(b); setSeed(null); }}>${b}</button>`)}</div></label>
-      <span class="small muted">Squares: one per seller (${POL.map(p => NAME[p]).join(', ')}); red means no deal.</span></div>
-    <div class="demo">
-      <div class="panel"><div class="scen-list">${scen.map(x => html`<button key=${x.seed} class="scen" aria-pressed=${x === cur} onClick=${() => setSeed(x.seed)}>
-        <span class="tt">${x.title}</span>
-        <span class="pips">${POL.map(p => html`<span key=${p} class="pip" style=${{ background: pipColor(x.by[p]) }} title=${NAME[p]}></span>`)}</span></button>`)}</div></div>
+  const pip = (e) => !e ? 'var(--line)' : e.deal ? COLOR(e.policy) : 'var(--bad)';
+  return html`<div class="view">
+    <div class="controls">
+      <label>Buyer type
+        <div class="seg" role="group" aria-label="Buyer type">${BUYERS.map(b => html`<button key=${b} aria-pressed=${buyer === b} onClick=${() => { setBuyer(b); setSeed(null); }}>${BUYER[b]}</button>`)}</div></label>
+      <p class="note" style=${{ margin: 0 }}>${episodes.length} recorded negotiations. Each item shows one square per seller; red means no deal.</p>
+      <div style=${{ marginLeft: 'auto' }}><${Legend}/></div>
+    </div>
+    <div class="work list">
+      <div class="panel"><h3>${scen.length} scenarios</h3><div class="scroll"><div class="scen-list">${scen.map(x => html`
+        <button key=${x.seed} class="scen" aria-pressed=${x === cur} onClick=${() => setSeed(x.seed)}>
+          <span class="tt">${clean(x.title)}</span>
+          <span class="pips">${POL.map(p => html`<span key=${p} class="pip" style=${{ background: pip(x.by[p]) }} title=${NAME[p]}></span>`)}</span></button>`)}</div></div></div>
       <div class="panel">
-        <h3>${cur.title}</h3>
-        <p class="small muted">List price $${cur.list_price.toFixed(2)}, ${buyer} buyer, seed ${cur.seed}</p>
-        <div class="cols">${POL.map(p => { const e = cur.by[p]; return e && html`<div key=${p} class="col" style=${{ '--c': COLOR(p) }}>
+        <h3>${clean(cur.title)}</h3>
+        <p class="note" style=${{ marginTop: 0, marginBottom: '8px' }}>List price $${cur.list_price.toFixed(2)}. ${BUYER[buyer]} buyer, seed ${cur.seed}. Every seller faced this same buyer, item and seed.</p>
+        <div class="scroll"><div class="cols">${POL.map(p => { const e = cur.by[p]; return e && html`<div key=${p} class="col" style=${{ '--c': COLOR(p) }}>
           <b>${NAME[p]}</b>
-          <span class=${'chip ' + (e.deal ? 'deal' : 'nodeal')}>${e.deal ? 'Deal at ' + pct(e.price, 1) : OUTCOME[e.outcome]}</span>
-          <span class="small muted">reward ${sgn(e.reward)}</span>
-          ${e.transcript.map((l, i) => html`<div key=${i} class=${'msg ' + l[0]}>${l[1]}</div>`)}
-        </div>`; })}</div>
+          <span><span class=${'chip ' + (e.deal ? 'deal' : 'nodeal')}>${e.deal ? 'Deal at ' + pct(e.price, 1) : OUTCOME[e.outcome]}</span></span>
+          <span class="note" style=${{ margin: 0 }}>Reward ${sgn(e.reward)}</span>
+          ${e.transcript.map((l, i) => html`<div key=${i} class=${'msg ' + l[0]}>${clean(l[1])}</div>`)}
+        </div>`; })}</div></div>
+        <p class="src">Source: experiments/phase5/raw/main_a.transcripts.jsonl, main_b.transcripts.jsonl</p>
       </div>
     </div>
-    <p class="src">Source: experiments/phase5/raw/main_a.transcripts.jsonl, main_b.transcripts.jsonl</p>
   </div>`;
 }
 
-// ---------- further experiments
+// ---------- Experiments: four short tables
 function Experiments() {
   const settings = ['3x3', '5x5', '7x7'];
   const cand = (set, pol) => S.candidates.find(r => r.setting === set && r.policy === pol);
   const pr = S.price_range;
-  const dec = S.deception;
-  return html`<div>
-    <h2>Further experiments</h2>
-    <div class="grid g2">
+  return html`<div class="view">
+    <div class="grid2">
       <div class="panel"><h3>Number of candidates (replies x prices)</h3>
-        <div class="table-wrap"><table><thead><tr><th>Seller</th>${settings.map(s => html`<th key=${s} class="num">${s} reward</th>`)}</tr></thead>
+        <table><thead><tr><th>Seller</th>${settings.map(s => html`<th key=${s} class="n">${s} reward</th>`)}</tr></thead>
           <tbody>${['GPT-2', 'CHAI-prop', 'CHAI-CQL', 'CHAI-BRAC'].map(p => html`<tr key=${p}><td><span class="dot" style=${{ background: COLOR(KEY[p]) }}></span>${p}</td>
-            ${settings.map(s => html`<td key=${s} class="num">${sgn(cand(s, p).reward)}</td>`)}</tr>`)}</tbody></table></div>
-        <p class="small muted" data-mt>More candidates did not help: GPT-2 duplicates rose from ${pct(cand('3x3', 'GPT-2').gpt2_duplicate_rate)} (3x3) to ${pct(cand('7x7', 'GPT-2').gpt2_duplicate_rate)} (7x7) of samples. 30 episodes per cell.</p>
+            ${settings.map(s => html`<td key=${s} class="n">${sgn(cand(s, p).reward)}</td>`)}</tr>`)}</tbody></table>
+        <p class="note">No consistent gain from more candidates. GPT-2 repeats itself: duplicates rose from ${pct(cand('3x3', 'GPT-2').gpt2_duplicate_rate)} of samples at 3x3 to ${pct(cand('7x7', 'GPT-2').gpt2_duplicate_rate)} at 7x7. 30 episodes per cell.</p>
         <p class="src">Source: aggregated/candidate_count.csv</p></div>
 
-      <div class="panel"><h3>Failed-deal penalty used in training (CHAI-prop)</h3>
-        <div class="table-wrap"><table><thead><tr><th>Penalty</th><th class="num">Success</th><th class="num">Revenue</th><th class="num">Turns</th></tr></thead>
-          <tbody>${S.penalty.map(r => html`<tr key=${r.train_penalty}><td>${r.train_penalty}</td><td class="num">${pct(r.success, 1)}</td><td class="num">${f3(r.revenue)}</td><td class="num">${f2(r.turns)}</td></tr>`)}</tbody></table></div>
-        <p class="small muted" data-mt>Retrained on 937 transitions with penalties of -5, -20 and -50; behaviour is practically unchanged. 90 episodes per row.</p>
+      <div class="panel"><h3>Failed-deal penalty in training (CHAI-prop)</h3>
+        <table><thead><tr><th>Penalty</th><th class="n">Success</th><th class="n">Revenue</th><th class="n">Turns</th></tr></thead>
+          <tbody>${S.penalty.map(r => html`<tr key=${r.train_penalty}><td>${r.train_penalty}</td><td class="n">${pct(r.success, 1)}</td><td class="n">${f3(r.revenue)}</td><td class="n">${f2(r.turns)}</td></tr>`)}</tbody></table>
+        <p class="note">Retrained on the same 937 transitions with each penalty. Behaviour did not change. 90 episodes per row.</p>
         <p class="src">Source: aggregated/failed_penalty.csv</p></div>
 
-      <div class="panel"><h3>Seller price range pilot</h3>
-        <div class="table-wrap"><table><thead><tr><th>Range</th><th>Seller</th><th class="num">Success</th><th class="num">Price on deal</th><th class="num">Reward</th></tr></thead>
-          <tbody>${['paper', 'wide'].flatMap(k => ['lm', 'prop'].map(p => html`<tr key=${k + p}><td>${k}</td><td>${NAME[p]}</td>
-            <td class="num">${pct(pr[k][p].deal_success_rate, 1)}</td><td class="num">${pct(pr[k][p].avg_normalized_price_on_success, 1)}</td><td class="num">${sgn(pr[k][p].avg_seller_reward)}</td></tr>`))}</tbody></table></div>
-        <p class="small muted" data-mt>'Wide' lets the seller ask between the buyer's offer and its own previous ask. Prices on a deal rise, but a few deals are lost. Pilot only: ${pr.paper._meta.episodes_per_buyer} episodes per buyer, existing critics unchanged.</p>
+      <div class="panel"><h3>Seller price range (pilot)</h3>
+        <table><thead><tr><th>Range</th><th>Seller</th><th class="n">Success</th><th class="n">Price per deal</th><th class="n">Reward</th></tr></thead>
+          <tbody>${['paper', 'wide'].flatMap(k => ['lm', 'prop'].map(p => html`<tr key=${k + p}><td>${k === 'paper' ? 'Paper (70-100%)' : 'Wide'}</td><td>${NAME[p]}</td>
+            <td class="n">${pct(pr[k][p].deal_success_rate, 1)}</td><td class="n">${pct(pr[k][p].avg_normalized_price_on_success, 1)}</td><td class="n">${sgn(pr[k][p].avg_seller_reward)}</td></tr>`))}</tbody></table>
+        <p class="note">The wide range lets the seller ask between the buyer's offer and its own last ask. Prices per deal rose, but one deal in 15 was lost. ${pr.paper._meta.episodes_per_buyer} episodes per buyer; critics not retrained.</p>
         <p class="src">Source: experiments/price_range/paper.json, wide.json</p></div>
 
       <div class="panel"><h3>Deception check</h3>
-        <div class="table-wrap"><table><thead><tr><th>Seller</th><th class="num">Messages</th><th class="num">Finality claims</th><th class="num">Broken</th></tr></thead>
-          <tbody>${Object.entries(dec).map(([p, r]) => html`<tr key=${p}><td>${p}</td><td class="num">${r.seller_messages}</td><td class="num">${r.finality_claims}</td><td class="num">${r.broken_finality_claims}</td></tr>`)}</tbody></table></div>
-        <p class="small muted" data-mt>We flag "this is my lowest price" claims that are later undercut, and misstated list prices. Flags are rare and were read by hand; several are GPT-2 role confusion rather than real claims.</p>
+        <table><thead><tr><th>Seller</th><th class="n">Messages</th><th class="n">"Final price" claims</th><th class="n">Later undercut</th></tr></thead>
+          <tbody>${Object.entries(S.deception).map(([p, r]) => html`<tr key=${p}><td>${p}</td><td class="n">${r.seller_messages}</td><td class="n">${r.finality_claims}</td><td class="n">${r.broken_finality_claims}</td></tr>`)}</tbody></table>
+        <p class="note">No misstated list prices. Every flag was read by hand; only 2 were genuine finality claims, too few to compare sellers.</p>
         <p class="src">Source: aggregated/deception.json, deception_review.csv</p></div>
     </div>
   </div>`;
 }
 
-// ---------- app shell with hash tabs
-const TABS = [['overview', 'Results'], ['demo', 'Chatbot demo'], ['episodes', 'Episodes'], ['experiments', 'Experiments']];
+// ---------- App shell: four tabs, chosen by the URL hash
+const TABS = [['results', 'Results'], ['demo', 'Chatbot demo'], ['episodes', 'Episodes'], ['experiments', 'Experiments']];
 function useHash() {
-  const read = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'overview'; };
+  const read = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'results'; };
   const [h, setH] = useState(read);
-  useEffect(() => { const f = () => { setH(read()); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => { const f = () => setH(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   return h;
 }
 function Tabs() {
@@ -440,17 +412,19 @@ function App() {
   const tab = useHash();
   const [data, setData] = useState({ episodes: null, traces: null, error: null });
   useEffect(() => {
-    // The page reads three JSON files made by dashboard/build_data.py and dashboard/trace_demo.py.
+    // Three JSON files made by dashboard/build_data.py and dashboard/trace_demo.py.
     Promise.all(['summary.json', 'episodes.json', 'traces.json'].map(f =>
       fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); })))
       .then(([summary, episodes, traces]) => { S = summary; setData({ episodes, traces, error: null }); })
       .catch(e => setData(d => ({ ...d, error: String(e) })));
   }, []);
+  useEffect(() => { document.getElementById('root').scrollTop = 0; }, [tab]);
   if (data.error) return html`<p class="loading">Could not load the dashboard data (${data.error}). Serve this folder over HTTP: python -m http.server</p>`;
   if (!data.episodes) return html`<p class="loading">Loading results...</p>`;
-  if (tab === 'overview') return html`<${Overview}/>`;
+  if (tab === 'demo') return html`<${Demo} traces=${data.traces}/>`;
+  if (tab === 'episodes') return html`<${Episodes} episodes=${data.episodes}/>`;
   if (tab === 'experiments') return html`<${Experiments}/>`;
-  return tab === 'demo' ? html`<${Demo} traces=${data.traces}/>` : html`<${Episodes} episodes=${data.episodes}/>`;
+  return html`<${Results}/>`;
 }
 ReactDOM.createRoot(document.getElementById('tabs')).render(html`<${Tabs}/>`);
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
