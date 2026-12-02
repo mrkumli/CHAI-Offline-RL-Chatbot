@@ -30,6 +30,7 @@ TEXT, TEXT2, GRID = '#191919', '#666666', '#e6e6e6'
 
 
 def load_rows(*names):
+    """Per-episode rows from raw/<name>.csv, with numbers converted from text."""
     rows = []
     for name in names:
         with (RAW / f'{name}.csv').open(encoding='utf-8') as f:
@@ -43,6 +44,7 @@ def load_rows(*names):
 
 
 def load_episodes(*names):
+    """Full episode records (transcripts and seller actions) from raw/<name>.transcripts.jsonl."""
     eps = []
     for name in names:
         with (RAW / f'{name}.transcripts.jsonl').open(encoding='utf-8') as f:
@@ -75,7 +77,14 @@ def stats(rows, penalty=-20.0):
     return out
 
 
+def summary_for(policy):
+    """Saved summary metrics of one policy from the main run (split over two raw files)."""
+    name = 'main_a.json' if policy in ('rule', 'lm', 'prop') else 'main_b.json'
+    return json.loads((RAW / name).read_text())['policies'][policy]
+
+
 def sampling_rates(episodes):
+    """Pooled GPT-2 duplicate, empty and unique-reply rates over a set of episodes."""
     s = [x for e in episodes for x in (e.get('sampling_stats') or [])]
     att = sum(x['attempted'] for x in s)
     req = sum(x['requested'] for x in s)
@@ -87,6 +96,7 @@ def sampling_rates(episodes):
 
 
 def write_csv(path, rows):
+    """Write a list of dicts as CSV, rounding floats to 4 decimals."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = list(dict.fromkeys(k for r in rows for k in r))
     with path.open('w', newline='', encoding='utf-8') as f:
@@ -110,6 +120,7 @@ def style_axis(ax, title, ylabel):
 
 
 def bar_panel(ax, labels, values, colors, title, ylabel, fmt, errors=None, ylim=None):
+    """One bar chart with a value label above each bar (and above its error bar, if any)."""
     x = range(len(values))
     ax.bar(x, values, width=.62, color=colors, edgecolor='white', linewidth=2,
            yerr=errors, error_kw={'ecolor': TEXT2, 'elinewidth': 1, 'capsize': 3})
@@ -135,14 +146,14 @@ def main():
     CHARTS.mkdir(parents=True, exist_ok=True)
     AGG.mkdir(parents=True, exist_ok=True)
 
-    # ------------------------------------------------ 1. main comparison
+    # ------------------------------------------------ 1. main comparison (table + chart)
     main_rows = load_rows('main_a', 'main_b')
     main_eps = load_episodes('main_a', 'main_b')
     meta = json.loads((RAW / 'main_a.json').read_text())['metadata']
     table = []
     for p in POLICIES:
         s = stats([r for r in main_rows if r['policy'] == p])
-        summary = json.loads((RAW / ('main_a.json' if p in ('rule', 'lm', 'prop') else 'main_b.json')).read_text())['policies'][p]
+        summary = summary_for(p)
         s.update({k: summary.get(k) for k in ('gpt2_duplicate_rate', 'gpt2_empty_rate', 'gpt2_unique_reply_rate',
                                              'fallback_seller_turn_rate', 'avg_actionable_candidates_per_turn',
                                              'single_candidate_turn_rate')})
@@ -195,7 +206,7 @@ def main():
     fig.savefig(CHARTS / 'main_comparison.png', dpi=150)
     plt.close(fig)
 
-    # ------------------------------------------------ 4. buyer behaviour (small multiples)
+    # ------------------------------------------------ 2. revenue by buyer type (small multiples)
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.2), sharey=True)
     for ax, b in zip(axes, BUYERS):
         vals = [next(x['revenue'] for x in by_buyer if x['policy'] == NAMES[p] and x['buyer'] == b) for p in POLICIES]
@@ -206,7 +217,7 @@ def main():
     fig.savefig(CHARTS / 'by_buyer.png', dpi=150)
     plt.close(fig)
 
-    # ------------------------------------------------ 2. candidate count
+    # ------------------------------------------------ 3. candidate count experiment
     cand_policies = ['lm', 'prop', 'cql', 'brac']
     sub10 = [r for r in main_rows if (r['seed'] - 42) % 1000 < 10 and r['policy'] in cand_policies]
     settings = {'3x3': (load_rows('cand_3x3'), load_episodes('cand_3x3')),
@@ -219,7 +230,7 @@ def main():
                 rates = sampling_rates([e for e in eps if e['policy'] == p])
                 rates_note = 'same 10 episodes per buyer'
             else:  # main run: rates over all 30 episodes per buyer, identical settings
-                summary = json.loads((RAW / ('main_a.json' if p == 'lm' or p == 'prop' else 'main_b.json')).read_text())['policies'][p]
+                summary = summary_for(p)
                 rates = {k: summary[k] for k in ('gpt2_duplicate_rate', 'gpt2_empty_rate', 'gpt2_unique_reply_rate')}
                 rates_note = 'rates from all 30 episodes per buyer of the main run'
             cand_table.append({'setting': name, 'policy': NAMES[p], **s, **rates, 'rate_source': rates_note})
@@ -241,7 +252,7 @@ def main():
     fig.savefig(CHARTS / 'candidate_count.png', dpi=150)
     plt.close(fig)
 
-    # ------------------------------------------------ 3. failed-deal penalty
+    # ------------------------------------------------ 4. failed-deal penalty experiment
     pen_table = []
     for pen in (-5, -20, -50):
         rows = load_rows(f'pen_m{abs(pen)}')
@@ -252,12 +263,12 @@ def main():
     write_csv(AGG / 'failed_penalty.csv', pen_table)
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.2))
     labs = [f'{t["train_penalty"]}' for t in pen_table]
-    grey = ['#00b894'] * 3
+    bar_colors = [COLORS['prop']] * 3  # all three bars are CHAI-prop
     succ = [t['success'] * 100 for t in pen_table]
     err = [[s - t['success_ci_low'] * 100 for s, t in zip(succ, pen_table)], [t['success_ci_high'] * 100 - s for s, t in zip(succ, pen_table)]]
-    bar_panel(axes[0], labs, succ, grey, 'Deal success (95% CI)', '% of episodes', lambda v: f'{v:.0f}%', err, (0, 110))
-    bar_panel(axes[1], labs, [t['revenue'] for t in pen_table], grey, 'Revenue', 'sale price / list price', lambda v: f'{v:.3f}', None, (0, .85))
-    bar_panel(axes[2], labs, [t['turns'] for t in pen_table], grey, 'Negotiation length', 'seller turns', lambda v: f'{v:.2f}', None, (0, 6.5))
+    bar_panel(axes[0], labs, succ, bar_colors, 'Deal success (95% CI)', '% of episodes', lambda v: f'{v:.0f}%', err, (0, 110))
+    bar_panel(axes[1], labs, [t['revenue'] for t in pen_table], bar_colors, 'Revenue', 'sale price / list price', lambda v: f'{v:.3f}', None, (0, .85))
+    bar_panel(axes[2], labs, [t['turns'] for t in pen_table], bar_colors, 'Negotiation length', 'seller turns', lambda v: f'{v:.2f}', None, (0, 6.5))
     for ax in axes:
         ax.set_xlabel('failed-deal penalty used in training', fontsize=9, color=TEXT2)
     fig.suptitle('Failed-deal penalty: CHAI-prop retrained per penalty (937 transitions); 90 episodes per bar',
@@ -266,7 +277,7 @@ def main():
     fig.savefig(CHARTS / 'failed_penalty.png', dpi=150)
     plt.close(fig)
 
-    # ------------------------------------------------ 6. deception flags (main run transcripts)
+    # ------------------------------------------------ 5. deception flags (main run transcripts)
     by_policy, examples = analyse_episodes(main_eps)
     (AGG / 'deception.json').write_text(json.dumps({NAMES[p]: by_policy[p] for p in POLICIES}, indent=1))
     with (AGG / 'deception_flags.jsonl').open('w', encoding='utf-8') as f:

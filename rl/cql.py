@@ -9,4 +9,5 @@ def cql_regularizer(online_proposals: torch.Tensor, online_data: torch.Tensor):
 
 
 def cql_loss(bellman_mse, proposal_qs, logged_q, alpha):
+    """Bellman error plus alpha x the CQL penalty, which pushes down Q on unseen actions."""
     return bellman_mse + alpha * cql_regularizer(proposal_qs, logged_q)
