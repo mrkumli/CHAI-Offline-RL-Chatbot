@@ -93,9 +93,11 @@ If the download fails, put the three CraigslistBargain JSON files in `data/raw/`
 
 ## 2. Train
 
+`prepare`, `train-lm`, `train-q` and `evaluate` never replace existing data, models or results: if the output already exists they stop immediately with an error. Give a new `--output` path, or add `--overwrite` when you really mean to replace it. (`smoke` only rewrites its own synthetic fixture files.)
+
 ```bash
-# GPT-2 (needs internet once to download base GPT-2). WARNING: --output defaults to checkpoints/generator.
-python main.py train-lm --model gpt2 --epochs 1 --batch-size 2 --output checkpoints/generator
+# GPT-2 (needs internet once to download base GPT-2); --output defaults to checkpoints/generator
+python main.py train-lm --model gpt2 --epochs 1 --batch-size 2 --output checkpoints/generator_v2
 
 # The three offline-RL critics (each saves checkpoints/q_<method>.pt unless --output is given)
 python main.py train-q --method prop --encoder gpt2 --epochs 3

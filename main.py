@@ -36,6 +36,11 @@ def get_generator(args):
     return TemplateGenerator() if args.backend == 'template' else GPT2Generator(args.generator)
 
 
+def existing_outputs(paths):
+    """Return the paths that already hold results: a file, or a folder that is not empty."""
+    return [p for p in map(Path, paths) if p.is_file() or (p.is_dir() and any(p.iterdir()))]
+
+
 def main():
     parser = argparse.ArgumentParser(description='CHAI offline-RL research prototype')
     subs = parser.add_subparsers(dest='cmd', required=True)
@@ -45,6 +50,7 @@ def main():
     prep.add_argument('--fixture', action='store_true', help='Synthetic toy data ONLY for smoke tests')
     prep.add_argument('--limit', type=int, default=0)
     prep.add_argument('--output', type=Path, default=DATA)
+    prep.add_argument('--overwrite', action='store_true', help='Allow replacing existing data files')
     lm = subs.add_parser('train-lm', help='Fine-tune GPT-2 on seller response text')
     lm.add_argument('--model', default='gpt2')
     lm.add_argument('--epochs', type=int, default=1)
@@ -52,7 +58,8 @@ def main():
     lm.add_argument('--max-train', type=int, default=0)
     lm.add_argument('--data-dir', type=Path, default=DATA)
     lm.add_argument('--output', type=Path, default=CHECKPOINTS/'generator',
-                    help='Where to save the fine-tuned model (default overwrites checkpoints/generator!)')
+                    help='Where to save the fine-tuned model (default %(default)s)')
+    lm.add_argument('--overwrite', action='store_true', help='Allow replacing an existing model folder')
     for name in ('train-q', 'demo', 'evaluate'):
         sub = subs.add_parser(name)
         sub.add_argument('--backend', choices=['gpt2', 'template'], default='gpt2')
@@ -60,6 +67,8 @@ def main():
         sub.add_argument('--generator', type=Path, default=CHECKPOINTS/'generator')
         sub.add_argument('--n-replies', type=int, default=N_REPLIES)
         sub.add_argument('--n-prices', type=int, default=N_PRICES)
+        if name in ('train-q', 'evaluate'):
+            sub.add_argument('--overwrite', action='store_true', help='Allow replacing an existing output file')
         if name in ('demo', 'evaluate'):
             sub.add_argument('--checkpoints', type=Path, default=None, help='Folder with q_{method}.pt')
             sub.add_argument('--seed', type=int, default=SEED, help='Base random seed (default %(default)s)')
@@ -83,22 +92,34 @@ def main():
                              help='JSON path (a .csv with one row per episode is written next to it)')
     subs.add_parser('smoke', help='Run fixture + 3 Q methods + evaluation, no GPT-2 downloads')
     args = parser.parse_args()
+
+    def refuse_overwrite(paths):
+        """Stop before any work if an output already exists, unless --overwrite was given."""
+        found = existing_outputs(paths)
+        if found and not args.overwrite:
+            parser.error('refusing to overwrite existing output: ' + ', '.join(map(str, found)) +
+                         '. Choose a new --output path, or add --overwrite to replace it.')
+
     seed_everything()
     if args.cmd == 'prepare':
         raw = make_fixture(FIXTURE_RAW) if args.fixture else (
             download_raw(args.raw_dir) if args.download else
             {s: args.raw_dir/f'{s}.json' for s in ('train', 'validation', 'test')})
         output_dir = FIXTURE_DATA if args.fixture and args.output == DATA else args.output
+        refuse_overwrite(output_dir/f'{split}_{kind}.jsonl' for split in ('train', 'validation', 'test')
+                         for kind in ('dialogues', 'transitions'))
         prepare(raw, output_dir, args.limit or None)
         print('Example:', read_jsonl(output_dir/'train_transitions.jsonl')[0])
         print('SOURCE:', 'SYNTHETIC TEST FIXTURE' if args.fixture else 'ORIGINAL CRAIGSLISTBARGAIN')
     elif args.cmd == 'train-lm':
+        refuse_overwrite([args.output])
         train_generator(name=args.model, epochs=args.epochs, output=args.output,
                         train_file=args.data_dir/'train_transitions.jsonl',
                         val_file=args.data_dir/'validation_transitions.jsonl',
                         batch_size=args.batch_size, max_train=args.max_train)
     elif args.cmd == 'train-q':
-        q_save = args.output or ((CHECKPOINTS/'fixture'/f'q_{args.method}.pt') if args.backend == 'template' else None)
+        q_save = args.output or (CHECKPOINTS/'fixture' if args.backend == 'template' else CHECKPOINTS)/f'q_{args.method}.pt'
+        refuse_overwrite([q_save])
         train_q(args.method, get_generator(args), encoder=args.encoder, episodes=args.epochs,
                 output=q_save, train_file=args.data_dir/'train_transitions.jsonl',
                 max_train=args.max_train, n_replies=args.n_replies, n_prices=args.n_prices,
@@ -118,6 +139,9 @@ def main():
                          for m in ('prop', 'cql', 'brac')})
         evaluate(policies, dialogues, episodes=2, output=RESULTS/'fixture_smoke.json')
     else:
+        if args.cmd == 'evaluate':  # check before loading GPT-2, so a refusal is instant
+            path = args.output or RESULTS/('fixture_evaluation.json' if args.label == 'fixture' else 'evaluation.json')
+            refuse_overwrite([path, path.with_suffix('.csv')])
         gen = get_generator(args)
         ckpt_dir = args.checkpoints or (CHECKPOINTS/'fixture' if args.backend == 'template' else CHECKPOINTS)
         if args.cmd == 'demo':
@@ -159,7 +183,6 @@ def main():
                     policies[name] = QAgent(ckpt_dir/f'q_{name}.pt', gen)
                 else:
                     parser.error(f'Invalid policy: {name}')
-            path = args.output or RESULTS/('fixture_evaluation.json' if args.label == 'fixture' else 'evaluation.json')
             evaluate(policies, read_jsonl(args.data_dir/'test_dialogues.jsonl'), args.episodes, path,
                      n_replies=args.n_replies, n_prices=args.n_prices, seed=args.seed)
             print('DATA LABEL:', args.label.upper(), '(user-provided; verify source before reporting)')
