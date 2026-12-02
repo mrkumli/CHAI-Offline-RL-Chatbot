@@ -68,13 +68,16 @@ docs/                   final project report
 
 ## Installation
 
-Python 3.10+. Use a virtual environment.
+Python 3.10+ (tested with the official CPython 3.11; MSYS2/MinGW Python cannot install PyTorch). Use a virtual environment.
 
 ```bash
 python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1      Linux/macOS: source .venv/bin/activate
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU-only build (smaller)
 python -m pip install -r requirements.txt
 ```
+
+Tested versions (all results in this repo): torch 2.15.0+cpu, transformers 4.57.6, numpy 2.3.4, matplotlib 3.10.7, pytest 8.3.5.
 
 Dependencies: `torch`, `transformers` (4.x), `numpy`, `pytest`, plus `matplotlib` only for the experiment charts. For an NVIDIA GPU, first install the matching PyTorch build from <https://pytorch.org/get-started/locally/>. Everything runs on CPU, but GPT-2 training and Q training with GPT-2 features are slow there; Google Colab with a GPU is recommended for training.
 
