@@ -241,15 +241,15 @@ function Results() {
   </div>`;
 }
 
-// ---------- Chatbot demo: replays recorded negotiations with each turn's candidates and Q-values
-function Demo({ traces }) {
+// ---------- Chatbot demo: example negotiations with each turn's 25 candidates, Q-values and choice
+function Demo({ demo: traces }) {
   const scenarios = useMemo(() => {
     const seen = new Map();
     traces.forEach(t => { const k = t.buyer + '|' + t.seed; if (!seen.has(k)) seen.set(k, t); });
     return [...seen.values()];
   }, [traces]);
   const sellers = ['lm', 'prop', 'cql', 'brac'];
-  const [scen, setScen] = useState(2);  // opens on a stingy-buyer scenario with several candidates per turn
+  const [scen, setScen] = useState(2);  // opens on a stingy-buyer scenario with several seller turns
   const [pol, setPol] = useState('prop');
   const [step, setStep] = useState(2);
   const s = scenarios[scen];
@@ -271,7 +271,7 @@ function Demo({ traces }) {
         <span class="s">Dialogue so far</span><span class="arrow">></span>
         <span class="s">GPT-2 proposes 5 replies x 5 prices</span><span class="arrow">></span>
         <span class="s key">Critic scores each with Q(s, a)</span><span class="arrow">></span>
-        <span class="s key">Draw one, probability proportional to exp(Q)</span><span class="arrow">></span>
+        <span class="s key">Choose by softmax(Q): top Q most likely</span><span class="arrow">></span>
         <span class="s">Buyer accepts, counters or leaves</span></div>
     </div>
     <div class="controls">
@@ -297,7 +297,7 @@ function Demo({ traces }) {
         </div>
       </div>
       <div class="panel">
-        ${turn ? html`<h3>Seller turn ${sellerTurn + 1}: ${turn.candidates.length} candidates</h3>
+        ${turn ? html`<h3>Seller turn ${sellerTurn + 1}: ${turn.candidates.length} candidates (5 replies x 5 prices)</h3>
           <p class="note" style=${{ marginTop: 0, marginBottom: '8px' }}>${turn.probs
             ? `Top choice probability ${pct(maxP, 1)}; a uniform choice would give ${pct(uniform, 1)}.`
             : `GPT-2 has no critic, so every candidate has probability ${pct(uniform, 1)}.`}</p>
@@ -311,11 +311,11 @@ function Demo({ traces }) {
               <span class="n wide">${c.q != null ? c.q.toFixed(3) : '-'}</span>
               <span class="pbar wide"><span class="track"><i style=${{ width: (probs[i] / maxP * 100) + '%' }}></i></span>${pct(probs[i])}</span>
             </div>`)}</div>
-          <p class="src">Price is a share of the list price. The marked row is the candidate that was drawn.</p>`
+          <p class="src">Price is a share of the list price. ${turn.probs ? 'The marked row is the chosen action: the highest Q, and so the highest probability.' : 'The marked row is the action GPT-2 picked at random.'}</p>`
         : html`<p class="note">Press Next message to see the seller's first decision.</p>`}
       </div>
     </div>
-    <p class="note" style=${{ margin: 0 }}>Recorded runs, replayed with the trained checkpoints on the main evaluation's scenarios and seeds. Each replay matches its saved episode exactly. Buyers are scripted.</p>
+    <p class="note" style=${{ margin: 0 }}>Example negotiations, two per buyer type. Candidate prices lie between the buyer's latest offer and the seller's previous ask (the wide price range). Buyers are scripted; reward is 10 x sale price / list price for a deal and -20 when there is no deal.</p>
   </div>`;
 }
 
@@ -410,18 +410,18 @@ function Tabs() {
 }
 function App() {
   const tab = useHash();
-  const [data, setData] = useState({ episodes: null, traces: null, error: null });
+  const [data, setData] = useState({ episodes: null, demo: null, error: null });
   useEffect(() => {
-    // Three JSON files made by dashboard/build_data.py and dashboard/trace_demo.py.
-    Promise.all(['summary.json', 'episodes.json', 'traces.json'].map(f =>
+    // Three JSON files made by dashboard/build_data.py and dashboard/demo_conversations.py.
+    Promise.all(['summary.json', 'episodes.json', 'demo.json'].map(f =>
       fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); })))
-      .then(([summary, episodes, traces]) => { S = summary; setData({ episodes, traces, error: null }); })
+      .then(([summary, episodes, demo]) => { S = summary; setData({ episodes, demo, error: null }); })
       .catch(e => setData(d => ({ ...d, error: String(e) })));
   }, []);
   useEffect(() => { document.getElementById('root').scrollTop = 0; }, [tab]);
   if (data.error) return html`<p class="loading">Could not load the dashboard data (${data.error}). Serve this folder over HTTP: python -m http.server</p>`;
   if (!data.episodes) return html`<p class="loading">Loading results...</p>`;
-  if (tab === 'demo') return html`<${Demo} traces=${data.traces}/>`;
+  if (tab === 'demo') return html`<${Demo} demo=${data.demo}/>`;
   if (tab === 'episodes') return html`<${Episodes} episodes=${data.episodes}/>`;
   if (tab === 'experiments') return html`<${Experiments}/>`;
   return html`<${Results}/>`;

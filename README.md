@@ -152,7 +152,7 @@ python main.py demo --backend template --data-dir data/fixture_processed --polic
 
 `dashboard/` is a single-page React app (React loads from a CDN, so no npm install is needed, but it needs internet access). It has four tabs:
 - **Results:** the main comparison, paired differences against GPT-2 and revenue by buyer type;
-- **Chatbot demo:** a step-by-step replay of a negotiation, showing each turn's GPT-2 candidates, their Q-values and choice probabilities;
+- **Chatbot demo:** step-by-step example negotiations (two per buyer type, four sellers each), showing each turn's 25 candidates (5 replies x 5 prices), their Q-values and choice probabilities;
 - **Episodes:** all 450 main-run episodes, with the five sellers side by side on the same scenario;
 - **Experiments:** candidate count, failed-deal penalty, price-range pilot and deception check.
 
@@ -162,14 +162,15 @@ Live version: **https://mrkumli.github.io/CHAI-Offline-RL-Chatbot/** (published 
 python -m http.server 8765 --directory dashboard     # then open http://localhost:8765
 ```
 
-It must be served over HTTP; opening `index.html` directly cannot load its data. The data in `dashboard/data/` comes only from saved results:
+It must be served over HTTP; opening `index.html` directly cannot load its data. The data in `dashboard/data/` is built by:
 
 ```bash
 python dashboard/build_data.py               # summary.json + episodes.json from experiments/phase5 and experiments/price_range
-python dashboard/trace_demo.py --overwrite   # traces.json: re-records the chatbot replays (needs checkpoints, a few minutes)
+python dashboard/demo_conversations.py --overwrite   # demo.json: the chatbot demo's example negotiations (no checkpoints needed)
+python dashboard/trace_demo.py --overwrite   # traces.json: replays of six main-run scenarios with the trained checkpoints (a few minutes)
 ```
 
-The saved transcripts do not keep Q-values, so `trace_demo.py` replays six main-run scenarios with the same seeds and records each decision. `build_data.py` checks that every replay matches the saved episode exactly. The demo is a replay of recorded runs, not a live model.
+`demo_conversations.py` uses the project's own code for the candidate prices and duplicate removal (`rl/prop.py`, wide price range), the scripted buyers and the reward (`simulation/`); the seller reply texts and the critics' Q-values are example values, so the demo shows how a turn works rather than the trained checkpoints' output. `trace_demo.py` records what the trained checkpoints actually did on six main-run scenarios (every candidate, Q-value and choice); `build_data.py` checks that each of those replays matches its saved episode exactly.
 
 ## Checkpoint and result locations
 
